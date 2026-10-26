@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serenity Spa — Booking Platform Mockups</title>
+<style>
+  :root{
+    --ink:#233029; --ink-soft:#4a5a50; --cream:#faf6ef; --card:#ffffff;
+    --sage:#7d9b87; --sage-deep:#2f4a3c; --gold:#c9a227; --gold-soft:#f0e6c8;
+    --terra:#c46a4a; --line:#e5ded2; --ok:#3e7d54; --warn:#b3541e; --bad:#a33;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--cream);color:var(--ink)}
+  header.top{position:sticky;top:0;z-index:20;background:var(--sage-deep);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  header.top h1{font-family:Georgia,"Times New Roman",serif;font-size:20px;font-weight:600;letter-spacing:.5px}
+  header.top .tag{font-size:12px;opacity:.75}
+  .switch{margin-left:auto;display:flex;background:rgba(255,255,255,.12);border-radius:999px;padding:4px}
+  .switch button{border:0;background:transparent;color:#fff;padding:8px 18px;border-radius:999px;cursor:pointer;font-size:14px}
+  .switch button.on{background:var(--gold);color:var(--ink);font-weight:600}
+  main{max-width:1280px;margin:0 auto;padding:32px 24px 80px}
+  h2.section{font-family:Georgia,serif;font-size:26px;margin:40px 0 6px;color:var(--sage-deep)}
+  p.note{color:var(--ink-soft);max-width:760px;margin-bottom:24px;line-height:1.55}
+  .flow{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .step-label{width:100%;max-width:360px}
+  .step-label h3{font-size:15px;color:var(--terra);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+  .step-label p{font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin-bottom:14px}
+  .arrow{align-self:center;font-size:26px;color:var(--gold);display:none}
+  /* phone frame */
+  .phone{width:360px;max-width:100%;background:#111;border-radius:36px;padding:12px;box-shadow:0 18px 40px rgba(35,48,41,.25);flex-shrink:0}
+  .screen{background:var(--cream);border-radius:26px;overflow:hidden;height:640px;display:flex;flex-direction:column}
+  .statusbar{display:flex;justify-content:space-between;font-size:11px;padding:8px 18px 4px;color:var(--ink-soft)}
+  .navbar{background:var(--sage-deep);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+  .navbar .logo{font-family:Georgia,serif;font-size:16px}
+  .navbar .btn{margin-left:auto;background:var(--gold);color:var(--ink);border:0;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600}
+  .body{padding:16px;overflow:hidden;flex:1}
+  .hero{background:linear-gradient(160deg,#33523f,#22362c);border-radius:16px;color:#fff;padding:22px 18px;margin-bottom:14px}
+  .hero h4{font-family:Georgia,serif;font-size:20px;margin-bottom:6px}
+  .hero p{font-size:12px;opacity:.8;margin-bottom:12px;line-height:1.5}
+  .hero .cta{background:var(--gold);color:var(--ink);border:0;border-radius:999px;padding:9px 18px;font-size:13px;font-weight:700}
+  .chip-row{display:flex;gap:8px;overflow:hidden;margin-bottom:14px}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:11.5px;white-space:nowrap;color:var(--ink-soft)}
+  .chip.on{background:var(--sage-deep);color:#fff;border-color:var(--sage-deep)}
+  .svc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+  .svc .thumb{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--sage),var(--sage-deep));flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .svc h5{font-size:13.5px;margin-bottom:2px}
+  .svc small{color:var(--ink-soft);font-size:11.5px;display:block}
+  .svc .price{margin-left:auto;font-weight:700;font-size:13px;color:var(--sage-deep);white-space:nowrap}
+  .svc.sel{border:2px solid var(--gold);background:#fffdf5}
+  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px}
+  .wk div{text-align:center;font-size:10px;padding:7px 0;border-radius:9px;background:#fff;border:1px solid var(--line);color:var(--ink-soft)}
+  .wk div.on{background:var(--sage-deep);color:#fff;border-color:var(--sage-deep)}
+  .wk div small{display:block;font-size:11px;font-weight:700;margin-top:2px}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .slots div{text-align:center;font-size:12px;padding:9px 0;border-radius:10px;background:#fff;border:1px solid var(--line)}
+  .slots div.taken{color:#c0b8a8;text-decoration:line-through;background:#f4f0e8}
+  .slots div.on{background:var(--gold);border-color:var(--gold);font-weight:700;color:var(--ink)}
+  .field{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13px;color:var(--ink)}
+  .field small{display:block;color:var(--ink-soft);font-size:10.5px;margin-top:3px}
+  .otp{display:flex;gap:8px;justify-content:center;margin:16px 0}
+  .otp div{width:44px;height:52px;background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+  .otp div.on{border-color:var(--gold);background:var(--gold-soft)}
+  .bigbtn{display:block;width:100%;background:var(--sage-deep);color:#fff;border:0;border-radius:12px;padding:13px;font-size:14px;font-weight:600;margin-top:6px}
+  .bigbtn.gold{background:var(--gold);color:var(--ink)}
+  .ps{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .ps .row{display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;color:var(--ink-soft)}
+  .ps .row b{color:var(--ink)}
+  .momo{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--gold);border-radius:12px;padding:12px;margin-bottom:8px}
+  .momo .dot{width:34px;height:34px;border-radius:50%;background:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-size:16px}
+  .momo h6{font-size:12.5px}.momo small{font-size:11px;color:var(--ink-soft)}
+  .check{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:14px auto}
+  .refbox{background:var(--gold-soft);border:1px dashed var(--gold);border-radius:12px;text-align:center;padding:12px;margin:12px 0}
+  .refbox b{font-size:16px;letter-spacing:1px}
+  .linkbox{background:#eef3ee;border-radius:10px;padding:10px;font-size:10.5px;color:var(--sage-deep);word-break:break-all;margin-bottom:10px}
+  .statuspill{display:inline-block;font-size:10px;font-weight:700;border-radius:999px;padding:3px 10px;text-transform:uppercase;letter-spacing:.5px}
+  .st-conf{background:#e2efe5;color:var(--ok)} .st-pend{background:#f6e8d9;color:var(--warn)}
+  .st-nosh{background:#f6dede;color:var(--bad)} .st-done{background:#e4e9f2;color:#3d5470}
+  .row2{display:flex;gap:10px}.row2 .bigbtn{flex:1}
+  .ghostbtn{display:block;width:100%;background:transparent;color:var(--bad);border:1px solid #e0c0c0;border-radius:12px;padding:11px;font-size:13px;margin-top:8px}
+  /* admin */
+  .desktop{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(35,48,41,.15);overflow:hidden;width:100%}
+  .dtop{background:var(--sage-deep);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px}
+  .dtop nav{display:flex;gap:4px;margin-left:20px}
+  .dtop nav span{font-size:12.5px;padding:6px 12px;border-radius:8px;opacity:.75}
+  .dtop nav span.on{background:rgba(255,255,255,.15);opacity:1;font-weight:600}
+  .duser{margin-left:auto;font-size:12px;opacity:.85}
+  .dside{display:flex;min-height:520px}
+  .dside .menu{width:190px;background:#f4f1ea;border-right:1px solid var(--line);padding:16px 10px}
+  .dside .menu div{font-size:13px;padding:9px 12px;border-radius:8px;color:var(--ink-soft);margin-bottom:2px}
+  .dside .menu div.on{background:#fff;color:var(--sage-deep);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .dcontent{flex:1;padding:20px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .kpi{background:#faf8f3;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi small{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px}
+  .kpi b{display:block;font-size:22px;margin-top:4px;color:var(--sage-deep)}
+  .kpi .delta{font-size:11px;color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);padding:8px 10px;border-bottom:2px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid #f0ece2}
+  .cal{display:grid;grid-template-columns:60px repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .cal>div{background:#fff;padding:8px;font-size:11px;min-height:44px}
+  .cal .head{background:#f4f1ea;font-weight:700;color:var(--sage-deep);min-height:auto}
+  .cal .time{background:#f4f1ea;color:var(--ink-soft);font-weight:600}
+  .bk{border-radius:8px;padding:6px 8px;font-size:10.5px;margin-bottom:4px;color:#fff}
+  .bk small{display:block;opacity:.85}
+  .view{display:none}.view.show{display:block}
+  .screenlabel{font-size:11px;color:var(--ink-soft);margin-top:10px;text-align:center;font-style:italic}
+  .gallery img{width:100%;border-radius:12px;margin-bottom:10px}
+  .gallery .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gallery .g2 img{margin:0;height:90px;object-fit:cover}
+  .imgph{background:linear-gradient(135deg,#dce8dc,#b8cdc0);height:110px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#5a7264;font-size:12px;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Serenity Spa · Booking Platform</h1>
+  <span class="tag">mockups for review — not the final site</span>
+  <div class="switch">
+    <button class="on" onclick="show('client',this)">Client side</button>
+    <button onclick="show('admin',this)">Admin dashboard</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ==================== CLIENT ==================== -->
+<div id="client" class="view show">
+
+  <h2 class="section">1 — Home &amp; services</h2>
+  <p class="note">The client lands on a calm, mobile-first page. Featured treatments lead straight into booking. No sign-up anywhere — booking starts with two taps.</p>
+  <div class="flow">
+    <div class="step-label">
+      <h3>Home</h3>
+      <p>Warm hero, "Book Now" always visible. Quick category chips filter treatments.</p>
+    </div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">✿ Serenity Spa</span><button class="btn">Book Now</button></div>
+      <div class="body">
+        <div class="hero">
+          <h4>Rest. Restore. Glow.</h4>
+          <p>Accra's sanctuary for massage, facials &amp; body rituals. Book online, pay with MoMo.</p>
+          <button class="cta">Book a Treatment</button>
+        </div>
+        <div class="chip-row"><span class="chip on">All</span><span class="chip">Massage</span><span class="chip">Facials</span><span class="chip">Body Wraps</span><span class="chip">Nails</span></div>
+        <div class="imgph">hero photo — calm spa interior</div>
+        <div class="svc"><div class="thumb">💆</div><div><h5>Swedish Massage</h5><small>60 min · with any therapist</small></div><span class="price">₵350</span></div>
+        <div class="svc"><div class="thumb">🌿</div><div><h5>Deep Tissue Ritual</h5><small>90 min · Ama or Kofi</small></div><span class="price">₵520</span></div>
+      </div>
+    </div><div class="screenlabel">Home (mobile)</div></div>
+
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">← Services</span></div>
+      <div class="body">
+        <div class="chip-row"><span class="chip">All</span><span class="chip on">Massage</span><span class="chip">Facials</span><span class="chip">Nails</span></div>
+        <div class="svc sel"><div class="thumb">💆</div><div><h5>Swedish Massage</h5><small>60 min</small></div><span class="price">₵350</span></div>
+        <div class="svc"><div class="thumb">🪨</div><div><h5>Hot Stone Massage</h5><small>75 min</small></div><span class="price">₵480</span></div>
+        <div class="svc"><div class="thumb">🌿</div><div><h5>Deep Tissue Ritual</h5><small>90 min</small></div><span class="price">₵520</span></div>
+        <div class="svc"><div class="thumb">🤰</div><div><h5>Prenatal Massage</h5><small>60 min</small></div><span class="price">₵400</span></div>
+        <h5 style="margin:14px 0 8px;font-size:13px;color:var(--ink-soft)">CHOOSE THERAPIST</h5>
+        <div class="svc sel"><div class="thumb">👤</div><div><h5>Any available</h5><small>First free therapist</small></div></div>
+        <div class="svc"><div class="thumb">👩🏾</div><div><h5>Ama S.</h5><small>Massage specialist</small></div></div>
+        <div class="svc"><div class="thumb">👨🏾</div><div><h5>Kofi M.</h5><small>Sports &amp; deep tissue</small></div></div>
+        <button class="bigbtn gold">Continue →</button>
+      </div>
+    </div><div class="screenlabel">Pick service &amp; therapist</div></div>
+  </div>
+
+  <h2 class="section">2 — Live availability calendar</h2>
+  <p class="note">The calendar only shows slots that are genuinely free — confirmed bookings, staff hours, breaks and buffer time are all computed on the server. Taken slots are visible but greyed out, so the client trusts what they see.</p>
+  <div class="flow">
+    <div class="step-label">
+      <h3>Pick date &amp; time</h3>
+      <p>Sundays (spa closed) are absent. Tapping a slot holds it softly for 15 minutes once payment starts.</p>
+    </div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">← Pick a time</span></div>
+      <div class="body">
+        <div class="svc"><div class="thumb">💆</div><div><h5>Swedish Massage · 60 min</h5><small>Any available therapist · ₵350</small></div></div>
+        <div class="wk">
+          <div>Mon<small>26</small></div><div class="on">Tue<small>27</small></div><div>Wed<small>28</small></div><div>Thu<small>29</small></div><div>Fri<small>30</small></div><div>Sat<small>31</small></div><div class="taken" style="color:#c0b8a8;background:#f4f0e8">Sun<small>1</small></div>
+        </div>
+        <h5 style="margin:4px 0 8px;font-size:13px;color:var(--ink-soft)">TUESDAY 27 OCTOBER</h5>
+        <div class="slots">
+          <div class="taken">9:00</div><div class="taken">10:00</div><div>11:00</div>
+          <div>12:00</div><div class="taken">1:00</div><div>2:00</div>
+          <div class="on">3:00</div><div>4:00</div><div class="taken">5:00</div>
+        </div>
+        <p style="font-size:11px;color:var(--ink-soft);margin-top:10px">⚡ This slot will be held for you for 15 minutes while you pay.</p>
+        <button class="bigbtn gold" style="margin-top:14px">Continue with 3:00 PM</button>
+      </div>
+    </div><div class="screenlabel">Availability calendar (mobile)</div></div>
+
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">← Your details</span></div>
+      <div class="body">
+        <div class="svc"><div class="thumb">💆</div><div><h5>Tue 27 Oct · 3:00 PM</h5><small>Swedish Massage · 60 min · ₵350</small></div></div>
+        <div style="height:12px"></div>
+        <div class="field"><b>Full name</b><small>Efua Mensah</small></div>
+        <div class="field"><b>Phone (MTN / Telecel / AirtelTigo)</b><small>024 412 7788</small></div>
+        <div class="field"><b>Email (optional — for receipt)</b><small>efua@gmail.com</small></div>
+        <button class="bigbtn gold">Send verification code</button>
+        <p style="font-size:11px;color:var(--ink-soft);margin-top:10px">No account needed. We verify your number by SMS because it's also your MoMo number.</p>
+      </div>
+    </div><div class="screenlabel">Details — no account, just phone</div></div>
+  </div>
+
+  <h2 class="section">3 — OTP, payment &amp; confirmation</h2>
+  <p class="note">A 6-digit code by SMS proves the number is theirs (10-minute expiry, max 5 tries). Then Paystack checkout with MoMo or card. The confirmation SMS carries the booking reference and a secret manage link.</p>
+  <div class="flow">
+    <div class="step-label">
+      <h3>Verify &amp; pay</h3>
+      <p>MTN MoMo is the default; Telecel and AirtelTigo Money also listed, plus cards for diaspora clients.</p>
+    </div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:42</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">← Verify</span></div>
+      <div class="body">
+        <p style="font-size:13px;text-align:center;color:var(--ink-soft)">Enter the 6-digit code sent to<br><b>024 412 7788</b></p>
+        <div class="otp"><div class="on">4</div><div class="on">8</div><div class="on">2</div><div class="on">9</div><div></div><div></div></div>
+        <p style="font-size:11.5px;text-align:center;color:var(--ink-soft)">Resend code in 0:42</p>
+        <div style="height:14px"></div>
+        <div class="ps">
+          <div class="row"><span>Swedish Massage (60 min)</span><b>₵350.00</b></div>
+          <div class="row"><span>Tue 27 Oct, 3:00 PM</span><b>Any therapist</b></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:6px 0">
+          <div class="row"><span><b>Total</b></span><b>₵350.00</b></div>
+        </div>
+        <h5 style="margin:6px 0 8px;font-size:13px;color:var(--ink-soft)">PAY WITH</h5>
+        <div class="momo"><div class="dot">📱</div><div><h6>MTN Mobile Money</h6><small>Approve prompt on 024 412 7788</small></div></div>
+        <div class="momo" style="border-color:var(--line)"><div class="dot">💳</div><div><h6>Telecel / AirtelTigo / Card</h6><small>Other payment options</small></div></div>
+        <button class="bigbtn">Pay ₵350.00</button>
+      </div>
+    </div><div class="screenlabel">OTP + Paystack checkout</div></div>
+
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:43</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">✿ Serenity Spa</span></div>
+      <div class="body">
+        <div class="check">✓</div>
+        <h4 style="text-align:center;font-family:Georgia,serif">You're booked, Efua!</h4>
+        <p style="text-align:center;font-size:12px;color:var(--ink-soft);margin:6px 0">Swedish Massage · Tue 27 Oct · 3:00 PM<br>Confirmation sent by SMS</p>
+        <div class="refbox">BOOKING REFERENCE<br><b>SPA-4F8K2</b></div>
+        <div class="linkbox">Manage your booking:<br>serenityspa.com.gh/b/SPA-4F8K2/x7f3…</div>
+        <div class="ps">
+          <div class="row"><span>Amount paid</span><b>₵350.00 — MTN MoMo</b></div>
+          <div class="row"><span>Receipt</span><b>Sent to efua@gmail.com</b></div>
+        </div>
+        <button class="bigbtn gold">Add to calendar</button>
+        <button class="ghostbtn" style="color:var(--sage-deep);border-color:var(--line)">View / reschedule / cancel</button>
+      </div>
+    </div><div class="screenlabel">Confirmation with manage link</div></div>
+
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>12:10</span><span>📶 🔋</span></div>
+      <div class="navbar"><span class="logo">← My booking</span></div>
+      <div class="body">
+        <div class="svc"><div class="thumb">💆</div><div><h5>Swedish Massage</h5><small>Tue 27 Oct · 3:00 PM · 60 min</small></div></div>
+        <p style="margin:10px 0 4px"><span class="statuspill st-conf">Confirmed</span></p>
+        <div class="ps">
+          <div class="row"><span>Therapist</span><b>Ama S.</b></div>
+          <div class="row"><span>Paid</span><b>₵350.00 — MTN MoMo</b></div>
+          <div class="row"><span>Reference</span><b>SPA-4F8K2</b></div>
+        </div>
+        <p style="font-size:11.5px;color:var(--ink-soft);line-height:1.5">Free cancellation up to 24 hours before your appointment (Mon 26 Oct, 3:00 PM).</p>
+        <div class="row2">
+          <button class="bigbtn">Reschedule</button>
+          <button class="ghostbtn" style="margin-top:6px">Cancel booking</button>
+        </div>
+      </div>
+    </div><div class="screenlabel">Manage booking (via secret link)</div></div>
+  </div>
+
+  <h2 class="section">4 — Desktop home (for context)</h2>
+  <p class="note">On larger screens the same pages breathe wider — clients booking from an office laptop or diaspora relatives on a tablet get the same flow.</p>
+  <div class="desktop">
+    <div class="dtop"><span class="logo" style="font-family:Georgia,serif">✿ Serenity Spa</span>
+      <nav><span>Home</span><span class="on">Services</span><span>Gallery</span><span>About</span><span>Contact</span></nav>
+      <span class="duser">☀️ Accra · Tue–Sat 9:00–18:00</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:0">
+      <div style="padding:36px">
+        <h3 style="font-family:Georgia,serif;font-size:30px;color:var(--sage-deep);margin-bottom:10px">Rest. Restore. Glow.</h3>
+        <p style="font-size:14px;color:var(--ink-soft);line-height:1.6;margin-bottom:18px">Accra's sanctuary for massage, facials and body rituals. Book online in two minutes, pay with Mobile Money, and let our therapists do the rest.</p>
+        <button style="background:var(--gold);border:0;border-radius:999px;padding:12px 26px;font-weight:700;font-size:14px;color:var(--ink)">Book a Treatment</button>
+        <button style="background:transparent;border:1px solid var(--line);border-radius:999px;padding:12px 26px;font-size:14px;margin-left:8px;color:var(--sage-deep)">View services</button>
+        <div style="display:flex;gap:26px;margin-top:28px;font-size:12px;color:var(--ink-soft)">
+          <span>⭐ 4.9 · 300+ reviews</span><span>📍 East Legon, Accra</span><span>📱 MoMo accepted</span>
+        </div>
+      </div>
+      <div class="imgph" style="margin:24px;height:auto;border-radius:16px 0 0 16px">hero photograph</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN ==================== -->
+<div id="admin" class="view">
+
+  <h2 class="section">1 — Dashboard home</h2>
+  <p class="note">The owner's back office. KPIs first, today's schedule at a glance, then everything manageable from the left menu. Uses the same admin login as the rest of the site.</p>
+  <div class="desktop">
+    <div class="dtop"><span style="font-family:Georgia,serif">✿ Serenity Spa — Admin</span>
+      <nav><span class="on">Dashboard</span><span>Calendar</span><span>Bookings</span><span>Services</span><span>Staff</span><span>Reports</span></nav>
+      <span class="duser">Owner · Nana A.</span>
+    </div>
+    <div class="dside">
+      <div class="menu">
+        <div class="on">🏠 Dashboard</div><div>📅 Calendar</div><div>🧾 Bookings</div>
+        <div>🌿 Services</div><div>👥 Staff &amp; hours</div><div>👤 Customers</div><div>📊 Reports</div><div>⚙️ Settings</div>
+      </div>
+      <div class="dcontent">
+        <div class="kpis">
+          <div class="kpi"><small>Revenue today</small><b>₵2,840</b><span class="delta">▲ 18% vs last Tue</span></div>
+          <div class="kpi"><small>Bookings today</small><b>7</b><span class="delta">2 walk-ins added</span></div>
+          <div class="kpi"><small>This week</small><b>₵14,230</b><span class="delta">▲ 9% vs last wk</span></div>
+          <div class="kpi"><small>No-show rate</small><b>4%</b><span class="delta">▼ 2 pts</span></div>
+        </div>
+        <h4 style="font-size:14px;margin-bottom:10px;color:var(--sage-deep)">Today's schedule — Tuesday 27 October</h4>
+        <table>
+          <tr><th>Time</th><th>Client</th><th>Service</th><th>Therapist</th><th>Paid</th><th>Status</th></tr>
+          <tr><td>9:00</td><td>Yaa B.</td><td>Facial Glow</td><td>Kwame O.</td><td>₵280 · MoMo</td><td><span class="statuspill st-done">Completed</span></td></tr>
+          <tr><td>10:00</td><td>Daniel K.</td><td>Deep Tissue Ritual</td><td>Kofi M.</td><td>₵520 · Card</td><td><span class="statuspill st-done">Completed</span></td></tr>
+          <tr><td>11:00</td><td>Abena T.</td><td>Swedish Massage</td><td>Ama S.</td><td>₵350 · MoMo</td><td><span class="statuspill st-conf">Confirmed</span></td></tr>
+          <tr><td>3:00</td><td>Efua M. <span style="color:var(--gold);font-weight:700">← new online booking</span></td><td>Swedish Massage</td><td>Ama S.</td><td>₵350 · MoMo</td><td><span class="statuspill st-conf">Confirmed</span></td></tr>
+          <tr><td>4:00</td><td>Walk-in</td><td>Mani + Pedi</td><td>Esi D.</td><td>₵220 · pay at spa</td><td><span class="statuspill st-pend">Pending</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section">2 — Week calendar view</h2>
+  <p class="note">The receptionist's main screen. Each therapist is a column; bookings are coloured blocks; grey blocks are breaks or time off. Double-booking is impossible — the system refuses overlapping slots.</p>
+  <div class="desktop">
+    <div class="dtop"><span style="font-family:Georgia,serif">✿ Calendar</span>
+      <nav><span>Day</span><span class="on">Week</span><span>Staff: All</span></nav>
+      <span class="duser">‹ Week of 26 Oct ›</span>
+    </div>
+    <div class="dside">
+      <div class="menu"><div>🏠 Dashboard</div><div class="on">📅 Calendar</div><div>🧾 Bookings</div><div>🌿 Services</div><div>👥 Staff &amp; hours</div><div>👤 Customers</div><div>📊 Reports</div><div>⚙️ Settings</div></div>
+      <div class="dcontent">
+        <div class="cal">
+          <div class="head"></div><div class="head">Mon 26<br>Ama S.</div><div class="head">Tue 27<br>Ama S.</div><div class="head">Wed 28<br>Ama S.</div><div class="head">Thu 29<br>Ama S.</div><div class="head">Fri 30<br>Ama S.</div>
+          <div class="time">9:00</div><div></div><div><div class="bk" style="background:var(--sage)">Abena T.<small>Facial · 9:00–10:00</small></div></div><div></div><div></div><div></div>
+          <div class="time">10:00</div><div><div class="bk" style="background:var(--sage)">Kojo A.<small>Hot Stone · 10–11:15</small></div></div><div></div><div><div class="bk" style="background:#c0b8a8">Break</div></div><div><div class="bk" style="background:var(--sage)">Nana Y.<small>Swedish · 10–11</small></div></div><div></div>
+          <div class="time">11:00</div><div></div><div><div class="bk" style="background:var(--gold);color:var(--ink)">Efua M. <b>★</b><small>Swedish · 3PM</small></div></div><div></div><div></div><div><div class="bk" style="background:var(--sage)">Akosua D.<small>Deep Tissue · 11–12:30</small></div></div>
+          <div class="time">13:00</div><div><div class="bk" style="background:var(--warn)">No-show risk?<small>Yaw O. · unconfirmed</small></div></div><div></div><div><div class="bk" style="background:var(--sage)">Adjoa F.<small>Prenatal · 1–2</small></div></div><div></div><div></div>
+          <div class="time">15:00</div><div></div><div><div class="bk" style="background:var(--gold);color:var(--ink)">Efua M.<small>Swedish · 3–4</small></div></div><div><div class="bk" style="background:var(--sage)">Selasie K.<small>Nails · 3–4:30</small></div></div><div></div><div><div class="bk" style="background:var(--sage)">Maame P.<small>Facial · 3–4</small></div></div>
+        </div>
+        <p style="font-size:11.5px;color:var(--ink-soft);margin-top:10px">★ = booked &amp; paid online · grey = staff break/time off · admin can drag to reassign or click a block to view, complete, cancel, or mark no-show.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section">3 — Services, staff &amp; reports</h2>
+  <p class="note">Everything the owner edits themselves — no developer needed. Prices in cedis, durations, which therapist performs which service, working hours and holidays.</p>
+  <div class="flow">
+    <div class="desktop" style="max-width:520px">
+      <div class="dtop"><span style="font-family:Georgia,serif;font-size:14px">🌿 Services</span><span class="duser">+ Add service</span></div>
+      <div class="dcontent">
+        <table>
+          <tr><th>Service</th><th>Duration</th><th>Buffer</th><th>Price</th><th></th></tr>
+          <tr><td>Swedish Massage</td><td>60 min</td><td>15 min</td><td><b>₵350</b></td><td>✏️</td></tr>
+          <tr><td>Deep Tissue Ritual</td><td>90 min</td><td>15 min</td><td><b>₵520</b></td><td>✏️</td></tr>
+          <tr><td>Hot Stone Massage</td><td>75 min</td><td>15 min</td><td><b>₵480</b></td><td>✏️</td></tr>
+          <tr><td>Facial Glow</td><td>45 min</td><td>10 min</td><td><b>₵280</b></td><td>✏️</td></tr>
+          <tr><td>Mani + Pedi</td><td>90 min</td><td>0 min</td><td><b>₵220</b></td><td>✏️</td></tr>
+          <tr><td>Prenatal Massage</td><td>60 min</td><td>15 min</td><td><b>₵400</b></td><td>✏️</td></tr>
+        </table>
+        <p style="font-size:11.5px;color:var(--ink-soft);margin-top:10px">Buffer = gap automatically left after each booking so therapists reset the room.</p>
+      </div>
+    </div>
+
+    <div class="desktop" style="max-width:520px">
+      <div class="dtop"><span style="font-family:Georgia,serif;font-size:14px">👥 Staff &amp; hours</span><span class="duser">+ Add staff</span></div>
+      <div class="dcontent">
+        <table>
+          <tr><th>Therapist</th><th>Services</th><th>Working days</th><th>Hours</th></tr>
+          <tr><td><b>Ama S.</b></td><td>Massage (3)</td><td>Tue–Sat</td><td>9:00–18:00</td></tr>
+          <tr><td><b>Kofi M.</b></td><td>Massage (3)</td><td>Mon–Fri</td><td>10:00–19:00</td></tr>
+          <tr><td><b>Kwame O.</b></td><td>Facials, Waxing</td><td>Tue–Sat</td><td>9:00–17:00</td></tr>
+          <tr><td><b>Esi D.</b></td><td>Nails</td><td>Wed–Sun</td><td>10:00–18:00</td></tr>
+        </table>
+        <p style="font-size:11.5px;color:var(--ink-soft);margin-top:10px">Time off (leave, sick days) is marked on the calendar and automatically removes those slots from the public booking page.</p>
+      </div>
+    </div>
+
+    <div class="desktop" style="max-width:560px">
+      <div class="dtop"><span style="font-family:Georgia,serif;font-size:14px">📊 Reports — October</span><span class="duser">Export CSV</span></div>
+      <div class="dcontent">
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi"><small>Revenue</small><b>₵48,920</b></div>
+          <div class="kpi"><small>Bookings</small><b>143</b></div>
+          <div class="kpi"><small>Avg. value</small><b>₵342</b></div>
+        </div>
+        <h4 style="font-size:13px;margin-bottom:8px;color:var(--sage-deep)">Payment methods</h4>
+        <div style="display:flex;height:18px;border-radius:9px;overflow:hidden;font-size:10px;color:#fff;margin-bottom:14px">
+          <div style="width:62%;background:var(--sage-deep);padding-left:8px;line-height:18px">MTN MoMo 62%</div>
+          <div style="width:21%;background:var(--gold);color:var(--ink);padding-left:6px;line-height:18px">Card 21%</div>
+          <div style="width:17%;background:var(--terra);padding-left:6px;line-height:18px">At spa 17%</div>
+        </div>
+        <h4 style="font-size:13px;margin-bottom:8px;color:var(--sage-deep)">Top services</h4>
+        <table>
+          <tr><td>Swedish Massage</td><td style="text-align:right"><b>₵14,350</b> · 41 bookings</td></tr>
+          <tr><td>Deep Tissue Ritual</td><td style="text-align:right"><b>₵9,880</b> · 19 bookings</td></tr>
+          <tr><td>Facial Glow</td><td style="text-align:right"><b>₵8,120</b> · 29 bookings</td></tr>
+          <tr><td>Hot Stone Massage</td><td style="text-align:right"><b>₵6,240</b> · 13 bookings</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+  function show(id, btn){
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('show'));
+    document.getElementById(id).classList.add('show');
+    document.querySelectorAll('.switch button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    window.scrollTo({top:0});
+  }
+</script>
+</body>
+</html>
