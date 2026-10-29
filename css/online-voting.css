@@ -767,6 +767,49 @@
 .vote-admin-page .vote-candidate-grid--admin .vote-card-actions{gap:7px;}
 .vote-admin-page .vote-candidate-grid--admin .vote-card-actions .vote-btn{min-height:35px;padding:7px 10px;border-radius:10px;font-size:.76rem;}
 
+/* Keep admin controls inside their cards, even in narrow grid columns. */
+.vote-admin-page .vote-shell,
+.vote-admin-page .vote-shell *{box-sizing:border-box;}
+.vote-admin-page .vote-admin-column,
+.vote-admin-page .vote-card,
+.vote-admin-page .vote-contest-card,
+.vote-admin-page .vote-candidate-card,
+.vote-admin-page .vote-form-grid > *,
+.vote-admin-page .vote-card__head > *{min-width:0;}
+.vote-admin-page .vote-admin-contests{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));}
+.vote-admin-page .vote-candidate-grid--admin{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));}
+.vote-admin-page .vote-card__head,
+.vote-admin-page .vote-command-bar{flex-wrap:wrap;}
+.vote-admin-page .vote-command-bar__actions{min-width:0;max-width:100%;}
+.vote-admin-page .vote-card__head > .vote-btn{flex:0 1 auto;}
+.vote-admin-page .vote-btn{
+    max-width:100%;
+    height:auto;
+    margin:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.4;
+    text-align:center;
+}
+.vote-admin-page .vote-contest-card .vote-card-actions,
+.vote-admin-page .vote-status-actions,
+.vote-admin-page .vote-candidate-card .vote-card-actions{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));
+    gap:10px;
+    align-items:stretch;
+}
+.vote-admin-page .vote-contest-card .vote-card-actions{margin-top:16px;}
+.vote-admin-page .vote-status-actions{margin-top:12px;padding-top:12px;border-top:1px solid #dce5ef;}
+.vote-admin-page .vote-card-actions > form,
+.vote-admin-page .vote-status-actions > form{display:flex;min-width:0;margin:0;}
+.vote-admin-page .vote-card-actions .vote-btn,
+.vote-admin-page .vote-status-actions .vote-btn{width:100%;}
+.vote-admin-page .vote-form-actions{gap:12px;margin-top:6px;}
+.vote-admin-page .vote-contest-card h3,
+.vote-admin-page .vote-candidate-card h3,
+.vote-admin-page .vote-card__head h2{overflow-wrap:anywhere;}
+
 @media (max-width:768px){
     .vote-admin-page .vote-hero--admin{padding:22px 18px;}
     .vote-admin-page .vote-candidate-grid--admin .vote-candidate-card{grid-template-columns:76px minmax(0,1fr);gap:11px;padding:11px;}

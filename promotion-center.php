@@ -81,7 +81,79 @@ function getActiveStudentIdsForClassBatch($con, $classId, $batchId) {
     return $ids;
 }
 
-function getDryRunRows($con, $fromBatch, $toBatch) {
+function promotionInput($key, $default = "") {
+    $value = isset($_POST[$key]) ? $_POST[$key] : (isset($_GET[$key]) ? $_GET[$key] : $default);
+    return is_scalar($value) ? trim((string)$value) : (string)$default;
+}
+
+function promotionPage($key, $total) {
+    $pageSize = 25;
+    $pages = max(1, (int)ceil($total / $pageSize));
+    $requestedPage = promotionInput($key, "1");
+    $requestedPage = ctype_digit($requestedPage) ? (int)$requestedPage : 1;
+    $page = min($pages, max(1, $requestedPage));
+    return array(
+        "total" => (int)$total,
+        "size" => $pageSize,
+        "pages" => $pages,
+        "page" => $page,
+        "offset" => ($page - 1) * $pageSize
+    );
+}
+
+function promotionPageNavigation($paging, $pageKey, $label, $fromBatch, $toBatch, $previewActive = false) {
+    if ($paging["pages"] <= 1) {
+        return;
+    }
+
+    $first = $paging["total"] > 0 ? $paging["offset"] + 1 : 0;
+    $last = min($paging["total"], $paging["offset"] + $paging["size"]);
+    $suggestionPage = promotionInput("suggestion_page", "1");
+    $promotionPage = promotionInput("promotion_page", "1");
+    $query = array(
+        "from_batchid" => $fromBatch,
+        "to_batchid" => $toBatch,
+        "suggestion_page" => ctype_digit($suggestionPage) ? (int)$suggestionPage : 1,
+        "promotion_page" => ctype_digit($promotionPage) ? (int)$promotionPage : 1
+    );
+    if ($previewActive) {
+        $previewPage = promotionInput("preview_page", "1");
+        $query["preview"] = "1";
+        $query["preview_page"] = ctype_digit($previewPage) ? (int)$previewPage : 1;
+    }
+    echo '<nav class="promotion-pagination" aria-label="'.htmlspecialchars($label, ENT_QUOTES, "UTF-8").'">';
+    echo '<span class="promotion-pagination__summary">Showing '.number_format($first).'–'.number_format($last).' of '.number_format($paging["total"]).' · Page '.$paging["page"].' of '.$paging["pages"].'</span>';
+    echo '<div class="promotion-pagination__links">';
+    foreach (array("Previous" => $paging["page"] - 1, "Next" => $paging["page"] + 1) as $linkLabel => $page) {
+        if ($page < 1 || $page > $paging["pages"]) {
+            echo '<span class="is-disabled" aria-disabled="true">'.$linkLabel.'</span>';
+            continue;
+        }
+        $query[$pageKey] = $page;
+        $url = "promotion-center.php?".http_build_query($query);
+        echo '<a href="'.htmlspecialchars($url, ENT_QUOTES, "UTF-8").'">'.$linkLabel.'</a>';
+    }
+    echo '</div></nav>';
+}
+
+function countDryRunRows($con, $fromBatch, $toBatch) {
+    if ($fromBatch == "" || $toBatch == "") {
+        return 0;
+    }
+    $fromBatchSafe = mysqli_real_escape_string($con, $fromBatch);
+    $toBatchSafe = mysqli_real_escape_string($con, $toBatch);
+    $sql = "SELECT COUNT(*) AS cnt
+            FROM vw_terminal_promotion_candidates vc
+            LEFT JOIN tblclass tc ON tc.userid=vc.userid AND tc.batchid='$toBatchSafe'
+            WHERE vc.from_batchid='$fromBatchSafe'";
+    $rs = mysqli_query($con, $sql);
+    if ($rs && ($row = mysqli_fetch_array($rs, MYSQLI_ASSOC))) {
+        return (int)$row["cnt"];
+    }
+    return 0;
+}
+
+function getDryRunRows($con, $fromBatch, $toBatch, $limit = null, $offset = 0) {
     $rows = array();
     if ($fromBatch == "" || $toBatch == "") {
         return $rows;
@@ -95,6 +167,9 @@ function getDryRunRows($con, $fromBatch, $toBatch) {
             LEFT JOIN tblclass tc ON tc.userid = vc.userid AND tc.batchid='$toBatchSafe'
             WHERE vc.from_batchid='$fromBatchSafe'
             ORDER BY vc.class_name ASC, vc.userid ASC";
+    if ($limit !== null) {
+        $sql .= " LIMIT ".max(0, (int)$offset).", ".max(1, (int)$limit);
+    }
     $rs = mysqli_query($con, $sql);
     if ($rs) {
         while ($row = mysqli_fetch_array($rs, MYSQLI_ASSOC)) {
@@ -104,25 +179,25 @@ function getDryRunRows($con, $fromBatch, $toBatch) {
     return $rows;
 }
 
-@$_PromotionType = $_POST["promotion_type"];
-@$_UserId = $_POST["userid"];
-@$_FromClass = $_POST["from_classid"];
-@$_ToClass = $_POST["to_classid"];
-@$_FromBatch = $_POST["from_batchid"];
-@$_ToBatch = $_POST["to_batchid"];
-@$_Reason = trim($_POST["reason"]);
+$_PromotionType = promotionInput("promotion_type");
+$_UserId = promotionInput("userid");
+$_FromClass = promotionInput("from_classid");
+$_ToClass = promotionInput("to_classid");
+$_FromBatch = promotionInput("from_batchid");
+$_ToBatch = promotionInput("to_batchid");
+$_Reason = promotionInput("reason");
 @$_RecordedBy = $_SESSION["USERID"];
 if ($_Reason == "") {
     $_Reason = "Year-end promotion";
 }
 $_DryRunRows = array();
+$_ShowDryRun = isset($_POST["run_dry_run"]) || promotionInput("preview") === "1";
 
 if (isset($_POST["run_dry_run"])) {
     if ($_FromBatch == "" || $_ToBatch == "") {
         $_SESSION['Message'] = "<div style='color:red;padding:8px;border:1px solid #eaa;background:#fee;text-align:center;'>Select both From Batch and To Batch to preview auto promotion.</div>";
     } else {
-        $_DryRunRows = getDryRunRows($con, $_FromBatch, $_ToBatch);
-        $_SESSION['Message'] = "<div style='color:#0b63ce;padding:8px;border:1px solid #bcd;background:#eef6ff;text-align:center;'>Dry run generated: ".count($_DryRunRows)." record(s). No data changed.</div>";
+        $_SESSION['Message'] = "<div style='color:#0b63ce;padding:8px;border:1px solid #bcd;background:#eef6ff;text-align:center;'>Dry run generated: ".number_format(countDryRunRows($con, $_FromBatch, $_ToBatch))." record(s). No data changed.</div>";
     }
 }
 
@@ -299,11 +374,20 @@ $_SQL_LOG_COUNT = mysqli_query($con, "SELECT COUNT(*) AS cnt FROM tblstudentprom
 if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYSQLI_ASSOC)) {
     $_RecentPromotionCount = intval($_ROW_LOG_COUNT["cnt"]);
 }
+
+$_DryRunCount = $_ShowDryRun ? countDryRunRows($con, $_FromBatch, $_ToBatch) : 0;
+$_PreviewPaging = promotionPage("preview_page", $_DryRunCount);
+if ($_ShowDryRun && $_FromBatch != "" && $_ToBatch != "") {
+    $_DryRunRows = getDryRunRows($con, $_FromBatch, $_ToBatch, $_PreviewPaging["size"], $_PreviewPaging["offset"]);
+}
+
+$_SuggestionPaging = promotionPage("suggestion_page", $_SuggestionCount);
+$_PromotionPaging = promotionPage("promotion_page", $_RecentPromotionCount);
 ?>
 <html>
 <head>
 <?php include("links.php"); ?>
-<link rel="stylesheet" type="text/css" href="css/promotion-center.css">
+<link rel="stylesheet" type="text/css" href="css/promotion-center.css?v=2">
 </head>
 <body class="promotion-center-page">
 <div class="header">
@@ -325,8 +409,8 @@ if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYS
             </article>
             <article class="promotion-center-stat">
                 <span>Preview Rows</span>
-                <strong><?php echo number_format(count($_DryRunRows)); ?></strong>
-                <small><?php echo count($_DryRunRows) > 0 ? "Dry run already loaded" : "Run preview before live promotion"; ?></small>
+                <strong><?php echo number_format($_DryRunCount); ?></strong>
+                <small><?php echo $_ShowDryRun ? "Dry-run candidates for the selected batches" : "Run preview before live promotion"; ?></small>
             </article>
             <article class="promotion-center-stat">
                 <span>Suggestions</span>
@@ -340,9 +424,8 @@ if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYS
             </article>
         </div>
     </div>
-    <table width="100%">
-        <tr>
-            <td width="35%" valign="top">
+    <div class="promotion-workspace">
+        <section class="promotion-workspace__setup" aria-label="Promotion setup">
                 <div class="form-entry promotion-card promotion-card--control" align="left">
                     <div class="promotion-card__head">
                         <h3>Promotion Setup</h3>
@@ -451,32 +534,36 @@ if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYS
                         </div>
                     </form>
                 </div>
-            </td>
-            <td width="65%" valign="top">
+        </section>
+        <section class="promotion-workspace__results" aria-label="Promotion records">
                 <div class="form-entry promotion-card" align="left">
                     <div class="promotion-card__head">
                         <h3>Dry Run Preview</h3>
                         <p>Simulate auto promotion and review each row before changing live data.</p>
                     </div>
                     <?php
-                    if (count($_DryRunRows) > 0) {
+                    if (!empty($_DryRunRows)) {
                         echo "<div class='promotion-table-wrap'><table width='100%' class='promotion-data-table'>";
-                        echo "<thead><th>Student</th><th>From Batch</th><th>Current Class</th><th>Suggested Class</th><th>Terminal Note</th><th>Dry Run Status</th></thead><tbody>";
+                        echo "<thead><tr><th scope='col'>Student</th><th scope='col'>From Batch</th><th scope='col'>Current Class</th><th scope='col'>Suggested Class</th><th scope='col'>Terminal Note</th><th scope='col'>Dry Run Status</th></tr></thead><tbody>";
                         foreach ($_DryRunRows as $row) {
+                            $studentName = trim($row["firstname"]." ".$row["othernames"]." ".$row["surname"]);
                             echo "<tr>";
-                            echo "<td>$row[firstname] $row[othernames] $row[surname] ($row[userid])</td>";
-                            echo "<td>$row[from_batch]</td>";
-                            echo "<td>$row[class_name]</td>";
-                            echo "<td>$row[to_class_name]</td>";
-                            echo "<td>$row[note]</td>";
+                            echo "<td>".htmlspecialchars($studentName." (".$row["userid"].")", ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["from_batch"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["class_name"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["to_class_name"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["note"], ENT_QUOTES, "UTF-8")."</td>";
                             if ($row["dry_run_status"] == "READY") {
-                                echo "<td style='color:green;font-weight:bold;'>READY</td>";
+                                echo "<td><span class='promotion-status promotion-status--ready'>READY</span></td>";
                             } else {
-                                echo "<td style='color:maroon;font-weight:bold;'>$row[dry_run_status]</td>";
+                                echo "<td><span class='promotion-status promotion-status--skip'>".htmlspecialchars($row["dry_run_status"], ENT_QUOTES, "UTF-8")."</span></td>";
                             }
                             echo "</tr>";
                         }
                         echo "</tbody></table></div>";
+                        promotionPageNavigation($_PreviewPaging, "preview_page", "Dry run preview pages", $_FromBatch, $_ToBatch, true);
+                    } elseif ($_ShowDryRun) {
+                        echo "<div class='promotion-empty-state'>No promotion candidates were found for the selected batches.</div>";
                     } else {
                         echo "<div class='promotion-empty-state'>Use PREVIEW AUTO PROMOTION to simulate promotion and see what will happen before execution.</div>";
                     }
@@ -493,20 +580,24 @@ if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYS
                         echo "<div class='promotion-empty-state'>Select From Batch and run preview to view suggestions for a specific batch.</div>";
                     } else {
                         $_fromBatchForViewSafe = mysqli_real_escape_string($con, $_fromBatchForView);
-                        $_SQL_SUG = mysqli_query($con, "SELECT * FROM vw_terminal_promotion_candidates WHERE from_batchid='$_fromBatchForViewSafe' ORDER BY class_name, userid ASC");
-                        if($_SQL_SUG){
+                        $_SQL_SUG = mysqli_query($con, "SELECT * FROM vw_terminal_promotion_candidates WHERE from_batchid='$_fromBatchForViewSafe' ORDER BY class_name, userid ASC LIMIT ".$_SuggestionPaging["offset"].", ".$_SuggestionPaging["size"]);
+                        if($_SQL_SUG && $_SuggestionCount === 0){
+                            echo "<div class='promotion-empty-state'>No terminal suggestions were found for this batch.</div>";
+                        } elseif($_SQL_SUG){
                             echo "<div class='promotion-table-wrap'><table width='100%' class='promotion-data-table'>";
-                            echo "<thead><th>Student</th><th>From Batch</th><th>Current Class</th><th>Suggested Class</th><th>Note</th></thead><tbody>";
+                            echo "<thead><tr><th scope='col'>Student</th><th scope='col'>From Batch</th><th scope='col'>Current Class</th><th scope='col'>Suggested Class</th><th scope='col'>Note</th></tr></thead><tbody>";
                             while($row = mysqli_fetch_array($_SQL_SUG, MYSQLI_ASSOC)){
+                                $studentName = trim($row["firstname"]." ".$row["othernames"]." ".$row["surname"]);
                                 echo "<tr>";
-                                echo "<td>$row[firstname] $row[othernames] $row[surname] ($row[userid])</td>";
-                                echo "<td>$row[from_batch]</td>";
-                                echo "<td>$row[class_name]</td>";
-                                echo "<td>$row[to_class_name]</td>";
-                                echo "<td>$row[note]</td>";
+                                echo "<td>".htmlspecialchars($studentName." (".$row["userid"].")", ENT_QUOTES, "UTF-8")."</td>";
+                                echo "<td>".htmlspecialchars($row["from_batch"], ENT_QUOTES, "UTF-8")."</td>";
+                                echo "<td>".htmlspecialchars($row["class_name"], ENT_QUOTES, "UTF-8")."</td>";
+                                echo "<td>".htmlspecialchars($row["to_class_name"], ENT_QUOTES, "UTF-8")."</td>";
+                                echo "<td>".htmlspecialchars($row["note"], ENT_QUOTES, "UTF-8")."</td>";
                                 echo "</tr>";
                             }
                             echo "</tbody></table></div>";
+                            promotionPageNavigation($_SuggestionPaging, "suggestion_page", "Promotion suggestion pages", $_FromBatch, $_ToBatch, $_ShowDryRun);
                         } else {
                             echo "<div class='promotion-empty-state'>Suggestion view not found. Run Phase 3 SQL in database.sql.</div>";
                         }
@@ -525,29 +616,30 @@ if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYS
                                                     LEFT JOIN tblclassentry ce2 ON ce2.class_entryid=sp.to_class_entryid
                                                     LEFT JOIN tblbatch b1 ON b1.batchid=sp.from_batchid
                                                     LEFT JOIN tblbatch b2 ON b2.batchid=sp.to_batchid
-                                                    ORDER BY sp.promoted_on DESC LIMIT 150");
+                                                    ORDER BY sp.promoted_on DESC, sp.promotionid DESC
+                                                    LIMIT ".$_PromotionPaging["offset"].", ".$_PromotionPaging["size"]);
                     if($_SQL_LOG){
                         echo "<div class='promotion-table-wrap'><table width='100%' class='promotion-data-table'>";
-                        echo "<thead><th>Student</th><th>From</th><th>To</th><th>Status</th><th>Reason</th><th>Date/Time</th></thead><tbody>";
+                        echo "<thead><tr><th scope='col'>Student</th><th scope='col'>From</th><th scope='col'>To</th><th scope='col'>Status</th><th scope='col'>Reason</th><th scope='col'>Date/Time</th></tr></thead><tbody>";
                         while($row = mysqli_fetch_array($_SQL_LOG, MYSQLI_ASSOC)){
                             echo "<tr>";
-                            echo "<td>$row[userid]</td>";
-                            echo "<td>$row[from_class] / $row[from_batch]</td>";
-                            echo "<td>$row[to_class] / $row[to_batch]</td>";
-                            echo "<td>$row[status]</td>";
-                            echo "<td>$row[reason]</td>";
-                            echo "<td>$row[promoted_on]</td>";
+                            echo "<td>".htmlspecialchars($row["userid"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["from_class"]." / ".$row["from_batch"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["to_class"]." / ".$row["to_batch"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["status"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["reason"], ENT_QUOTES, "UTF-8")."</td>";
+                            echo "<td>".htmlspecialchars($row["promoted_on"], ENT_QUOTES, "UTF-8")."</td>";
                             echo "</tr>";
                         }
                         echo "</tbody></table></div>";
+                        promotionPageNavigation($_PromotionPaging, "promotion_page", "Promotion history pages", $_FromBatch, $_ToBatch, $_ShowDryRun);
                     } else {
                         echo "<div class='promotion-empty-state'>Promotion table not found. Run the Phase 2 SQL in database.sql.</div>";
                     }
                     ?>
                 </div>
-            </td>
-        </tr>
-    </table>
+        </section>
+    </div>
 </div>
 <script>
 (function () {
@@ -601,4 +693,3 @@ if ($_SQL_LOG_COUNT && $_ROW_LOG_COUNT = mysqli_fetch_array($_SQL_LOG_COUNT, MYS
 </script>
 </body>
 </html>
-

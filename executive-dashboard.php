@@ -1169,8 +1169,8 @@ body.exdash-lock{overflow:hidden}
             <a href="viewusers.php"><i class="fa fa-id-badge"></i> Staff</a>
             <a href="student-attendance.php"><i class="fa fa-check-square-o"></i> Attendance</a>
             <a href="payments.php"><i class="fa fa-money"></i> Fees</a>
-            <a href="class-registry.php"><i class="fa fa-building-o"></i> Classes</a>
-            <a href="lesson-timetable.php"><i class="fa fa-calendar"></i> Timetable</a>
+            <a href="class-entry.php"><i class="fa fa-building-o"></i> Classes</a>
+            <a href="lesson-timetable-report.php"><i class="fa fa-calendar"></i> Timetable</a>
             <a href="admin.php"><i class="fa fa-cogs"></i> Classic Admin Panel</a>
             <button type="button" class="exdash-nav-btn exdash-nav-btn--violet" id="exdashNavDeck">
                 <i class="fa fa-th"></i> All Modules
@@ -1454,7 +1454,7 @@ body.exdash-lock{overflow:hidden}
                     <a class="exdash-quick-btn" href="promotion-center.php"><i class="fa fa-level-up"></i> Promote</a>
                     <a class="exdash-quick-btn" href="student-history.php"><i class="fa fa-history"></i> Transcript</a>
                     <a class="exdash-quick-btn" href="result-access-admin.php"><i class="fa fa-lock"></i> Access</a>
-                    <a class="exdash-quick-btn" href="result-access-payments.php"><i class="fa fa-money"></i> Payments</a>
+                    <a class="exdash-quick-btn" href="result-access-payments.php"><i class="fa fa-money"></i> Result Access Payments</a>
                     <a class="exdash-quick-btn" href="alumni-hub.php"><i class="fa fa-graduation-cap"></i> Alumni</a>
                 </div>
             </div>
@@ -1503,7 +1503,6 @@ body.exdash-lock{overflow:hidden}
             <nav class="exdash-tabs" role="tablist" aria-label="Dashboard sections">
                 <button type="button" class="exdash-tab active" data-tab="overview" role="tab" aria-selected="true"><i class="fa fa-dashboard"></i> Overview</button>
                 <button type="button" class="exdash-tab" data-tab="analytics" role="tab" aria-selected="false"><i class="fa fa-line-chart"></i> Analytics</button>
-                <button type="button" class="exdash-tab" data-tab="notifications" role="tab" aria-selected="false"><i class="fa fa-bell-o"></i> Notifications <?php if($_UnreadChangeCount > 0){ ?><span class="exdash-tab-badge"><?php echo number_format($_UnreadChangeCount); ?></span><?php } ?></button>
             </nav>
 
             <div class="exdash-pane" data-pane="overview">
@@ -1557,7 +1556,7 @@ body.exdash-lock{overflow:hidden}
                         <time><?php echo exd_e($item['when']); ?></time>
                     </div>
                     <?php } ?>
-                    <a class="exdash-viewall" href="daily-report.php">View all activity <i class="fa fa-arrow-right"></i></a>
+                    <a class="exdash-viewall" href="daily-report.php">View payment activity <i class="fa fa-arrow-right"></i></a>
                 </div>
 
                 <div class="exdash-panel">
@@ -2014,10 +2013,16 @@ body.exdash-lock{overflow:hidden}
         var analyticsTab = document.querySelector('.exdash-tab[data-tab="analytics"]');
         if(analyticsTab){ analyticsTab.click(); }
     }
-    /* Deep-link: ?tab=notifications opens the Notifications tab */
+    /* Deep-link: ?tab=notifications opens the notifications panel */
     if(/[?&]tab=notifications/.test(location.search)){
-        var notesTab = document.querySelector('.exdash-tab[data-tab="notifications"]');
-        if(notesTab){ notesTab.click(); }
+        exdTabs.forEach(function(tab){
+            tab.classList.remove('active');
+            tab.setAttribute('aria-selected', 'false');
+        });
+        exdPanes.forEach(function(pane){
+            var show = pane.getAttribute('data-pane') === 'notifications';
+            if(show){ pane.removeAttribute('hidden'); } else { pane.setAttribute('hidden', ''); }
+        });
     }
 
     /* ---------- Charts ---------- */

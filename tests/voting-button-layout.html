@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Voting button layout regression fixture</title>
+<pre id="result">RUNNING</pre>
+<template id="fixture">
+<div class="main-platform vote-shell">
+  <section class="vote-command-bar"><div class="vote-command-bar__context"><strong>Annual student representative election</strong></div><nav class="vote-command-bar__actions"><a class="vote-btn">New Contest</a><a class="vote-btn">Add Candidate</a><a class="vote-btn">Voter View</a></nav></section>
+  <div class="vote-admin-layout"><div class="vote-admin-column">
+    <section class="vote-card"><form class="vote-form-grid"><label>Contest<input value="School election"></label><label>Status<select><option>Active</option></select></label><div class="vote-form-grid__full vote-form-actions"><button class="vote-btn">Save Contest</button><a class="vote-btn">Cancel Edit</a></div></form></section>
+  </div><div class="vote-admin-column">
+    <section class="vote-card"><div class="vote-admin-contests">
+      <article class="vote-contest-card"><h3>School election</h3><div class="vote-card-actions"><a class="vote-btn">Manage</a><a class="vote-btn">Edit</a><a class="vote-btn">Preview</a></div><div class="vote-status-actions"><form><button class="vote-btn vote-btn--micro">Set Draft</button></form><form><button class="vote-btn vote-btn--micro">Open</button></form><form><button class="vote-btn vote-btn--micro">Close</button></form><form><button class="vote-btn vote-btn--micro">Archive</button></form></div></article>
+      <article class="vote-contest-card"><h3>Another contest</h3><div class="vote-card-actions"><a class="vote-btn">Manage</a><a class="vote-btn">Edit</a><a class="vote-btn">Preview</a></div><div class="vote-status-actions"><form><button class="vote-btn vote-btn--micro">Set Draft</button></form><form><button class="vote-btn vote-btn--micro">Open</button></form><form><button class="vote-btn vote-btn--micro">Close</button></form><form><button class="vote-btn vote-btn--micro">Archive</button></form></div></article>
+    </div></section>
+    <section class="vote-card"><div class="vote-card__head"><div><h2>Student representatives and school leadership election</h2></div><a class="vote-btn">Open Voter View</a></div><div class="vote-candidate-grid vote-candidate-grid--admin"><article class="vote-candidate-card"><div class="vote-candidate-card__media"></div><div class="vote-candidate-card__body"><h3>Candidate name</h3><div class="vote-card-actions"><a class="vote-btn">Edit</a><form><button class="vote-btn">Deactivate</button></form></div></div></article></div></section>
+  </div></div>
+</div>
+</template>
+<script>
+(async function () {
+  const results = [];
+  try {
+    for (const width of [320, 390, 768, 1100, 1440]) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `width:${width}px;height:1800px;border:0;display:block`;
+      const loaded = new Promise(resolve => frame.onload = resolve);
+      frame.srcdoc = '<base href="'+new URL('../', location.href).href+'">'+
+        ['styles','table','menu','formstyle','buttonstyle','result-access-payments','online-voting'].map(name=>'<link rel="stylesheet" href="css/'+name+'.css">').join('')+
+        '<body class="vote-admin-page">'+document.getElementById('fixture').innerHTML+'</body>';
+      document.body.append(frame);
+      await loaded;
+      const doc = frame.contentDocument;
+      const buttons = [...doc.querySelectorAll('.vote-btn')];
+      if (doc.documentElement.scrollWidth > width + 1) throw Error(width+': page overflow');
+      buttons.forEach((button, i) => {
+        const rect = button.getBoundingClientRect();
+        if (rect.left < -1 || rect.right > width+1) throw Error(width+': button outside viewport');
+        if (button.scrollWidth > button.clientWidth+1) throw Error(width+': clipped button label');
+        for (const other of buttons.slice(i+1)) {
+          const b = other.getBoundingClientRect();
+          if (Math.min(rect.right,b.right)-Math.max(rect.left,b.left)>1 && Math.min(rect.bottom,b.bottom)-Math.max(rect.top,b.top)>1) throw Error(width+': overlapping buttons');
+        }
+      });
+      results.push(width+'px: '+buttons.length+' buttons passed');
+    }
+    document.getElementById('result').textContent = 'PASS '+results.join('; ');
+  } catch (error) { document.getElementById('result').textContent = 'FAIL '+error.message; }
+})();
+</script>

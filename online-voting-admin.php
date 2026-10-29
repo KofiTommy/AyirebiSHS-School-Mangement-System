@@ -603,7 +603,7 @@ foreach($contestList as $contestRow){
 <head>
 <?php include("links.php"); ?>
 <title>Online Voting Manager</title>
-<link rel="stylesheet" href="css/online-voting.css">
+<link rel="stylesheet" href="css/online-voting.css?v=20261024-buttons">
 </head>
 <body class="vote-admin-page">
 <div class="header">
