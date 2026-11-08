@@ -639,6 +639,7 @@ $engagementRecent = engagement_get_recent_activity($con, $teacherId, 5);
         <a class="teacher-action-card" href="exam-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-edit"></i></span><h3>Exam Score Entry</h3></a>
         <a class="teacher-action-card" href="upload-class-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-upload"></i></span><h3>Upload Class Scores</h3><p>Use the newer Excel upload flow for class score sheets.</p></a>
         <a class="teacher-action-card" href="upload-exam-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-upload"></i></span><h3>Upload Exam Scores</h3><p>Use the newer Excel upload flow for exam score sheets.</p></a>
+        <a class="teacher-action-card" href="upload-cbe-scores.php"><span class="teacher-action-card__icon"><i class="fa fa-cloud-upload"></i></span><h3>Upload CBE National Scores</h3><p>Upload the national CBE platform export. Students are matched by national ID or name, and you review every match before saving.</p></a>
         <?php if($teacherCanTakeAttendance){ ?>
         <a class="teacher-action-card" href="student-terminal-data.php"><span class="teacher-action-card__icon"><i class="fa fa-commenting"></i></span><h3>Student Remarks</h3></a>
         <?php } ?>

@@ -1,5 +1,6 @@
 <?php
 include_once(__DIR__.DIRECTORY_SEPARATOR.'department-result-workflow-utils.php');
+include_once(__DIR__.DIRECTORY_SEPARATOR.'assessment-components-utils.php');
 if (!function_exists('tr_terminal_report_pdf_text')) {
 function tr_terminal_report_pdf_text($value)
 {
@@ -169,6 +170,10 @@ function tr_terminal_report_prepare_dependencies($con)
 
     include_once(__DIR__ . DIRECTORY_SEPARATOR . 'config.php');
     include_once(__DIR__ . DIRECTORY_SEPARATOR . 'gradingsystem.php');
+    include_once(__DIR__ . DIRECTORY_SEPARATOR . 'assessment-components-utils.php');
+    if (function_exists('assessment_scheme_ensure_column')) {
+        assessment_scheme_ensure_column($con);
+    }
 
     $fpdfPath = __DIR__ . DIRECTORY_SEPARATOR . 'fpdf181' . DIRECTORY_SEPARATOR . 'fpdf.php';
     if (!file_exists($fpdfPath)) {
@@ -731,6 +736,106 @@ function tr_terminal_report_render_student_page($pdf, $con, $userId, $batchId, $
     $pdf->Cell(array_sum($widthCell), 6, tr_terminal_report_pdf_text('Next Semester Begins: ' . (string)$scopeMeta['next_term_begins']), 0, 0, 'L', true);
     $pdf->Ln($lineGap);
 
+    /* ---- 60/40 CBE layout detection ------------------------------------
+       The per-semester scheme setting wins: 'cbe' forces the six-component
+       grid (even before marks exist), 'legacy' preserves the old 30/70
+       report exactly, and an unset scheme falls back to auto-detecting from
+       the marks that are present. */
+    $trCbeComponents = function_exists('cbe_assessment_components') ? cbe_assessment_components() : array();
+    $scopeScheme = function_exists('assessment_scheme_for_scope')
+        ? assessment_scheme_for_scope($con, $batchId, $academicYear, $termId)
+        : '';
+    $trReportUsesCbe = false;
+    if ($scopeScheme === 'cbe') {
+        $trReportUsesCbe = true;
+    } elseif ($scopeScheme === '') {
+        foreach ($assignmentRows as $row) {
+            $aid = isset($row['assignmentid']) ? (string)$row['assignmentid'] : '';
+            foreach (array_keys($trCbeComponents) as $compName) {
+                if ($aid !== '' && isset($markMap[$aid][strtolower($compName)])) {
+                    $trReportUsesCbe = true;
+                    break 2;
+                }
+            }
+        }
+    }
+    $trMarkFmt = function ($value) {
+        $value = round((float)$value, 2);
+        if ($value === (float)(int)$value) {
+            return (string)(int)$value;
+        }
+        return rtrim(rtrim(sprintf('%.2f', $value), '0'), '.');
+    };
+
+    if ($trReportUsesCbe) {
+        /* CBE grid: subject + 6 weighted components + total + grade.
+           Widths sum to 190mm (A4 with default 10mm margins). */
+        $widthCbe = array(44, 14, 13, 13, 13, 15, 18, 30, 30);
+        $pdf->SetFont('Arial', 'B', 8);
+        $pdf->Cell($widthCbe[0], $subjectRowHeight, 'SUBJECT', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[1], $subjectRowHeight, 'ICA/10', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[2], $subjectRowHeight, 'GCW/10', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[3], $subjectRowHeight, 'PRAC/10', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[4], $subjectRowHeight, 'OGP/10', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[5], $subjectRowHeight, 'OIP/20', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[6], $subjectRowHeight, 'EXAM/40', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[7], $subjectRowHeight, 'TOTAL/100', 1, 0, 'C', true);
+        $pdf->Cell($widthCbe[8], $subjectRowHeight, 'GRADE', 1, 0, 'C', true);
+        $pdf->SetFont('Arial', '', 9);
+        $pdf->Ln($subjectRowHeight);
+
+        if (empty($assignmentRows)) {
+            $pdf->Cell(array_sum($widthCbe), $subjectRowHeight, tr_terminal_report_pdf_text('No marks entered for this student in the selected scope.'), 1, 0, 'C', true);
+            $pdf->Ln($subjectRowHeight);
+        } else {
+            foreach ($assignmentRows as $row) {
+                $assignmentId = isset($row['assignmentid']) ? (string)$row['assignmentid'] : '';
+                $subjectHasCbe = false;
+                foreach (array_keys($trCbeComponents) as $compName) {
+                    if ($assignmentId !== '' && isset($markMap[$assignmentId][strtolower($compName)])) {
+                        $subjectHasCbe = true;
+                        break;
+                    }
+                }
+                $totalScore = 0;
+                $pdf->Cell($widthCbe[0], $subjectRowHeight, tr_terminal_report_pdf_text((string)$row['subject']), 1, 0, 'L', true);
+                if ($subjectHasCbe) {
+                    $colIndex = 1;
+                    foreach ($trCbeComponents as $compName => $compMeta) {
+                        $compKey = strtolower($compName);
+                        if (isset($markMap[$assignmentId][$compKey])) {
+                            $compMark = (float)$markMap[$assignmentId][$compKey];
+                            $totalScore += $compMark;
+                            $pdf->Cell($widthCbe[$colIndex], $subjectRowHeight, tr_terminal_report_pdf_text($trMarkFmt($compMark)), 1, 0, 'C', true);
+                        } else {
+                            /* Component not entered: blank, not zero. */
+                            $pdf->Cell($widthCbe[$colIndex], $subjectRowHeight, '', 1, 0, 'C', true);
+                        }
+                        $colIndex++;
+                    }
+                } else {
+                    /* Legacy subject inside a CBE report: show its raw class
+                       and exam marks spanning the component columns. */
+                    $legacyClass = isset($markMap[$assignmentId]['class score']) ? (float)$markMap[$assignmentId]['class score'] : null;
+                    $legacyExam = isset($markMap[$assignmentId]['exam score']) ? (float)$markMap[$assignmentId]['exam score'] : null;
+                    $legacyClassSpan = $widthCbe[1] + $widthCbe[2] + $widthCbe[3] + $widthCbe[4];
+                    $legacyExamSpan = $widthCbe[5] + $widthCbe[6];
+                    $pdf->Cell($legacyClassSpan, $subjectRowHeight, tr_terminal_report_pdf_text($legacyClass !== null ? $trMarkFmt($legacyClass).' / 30' : ''), 1, 0, 'C', true);
+                    $pdf->Cell($legacyExamSpan, $subjectRowHeight, tr_terminal_report_pdf_text($legacyExam !== null ? $trMarkFmt($legacyExam).' / 70' : ''), 1, 0, 'C', true);
+                    if ($legacyClass !== null) { $totalScore += $legacyClass; }
+                    if ($legacyExam !== null) { $totalScore += $legacyExam; }
+                }
+                $gradeLabel = '-';
+                if (function_exists('cbe_waec_grade')) {
+                    $gradeMeta = cbe_waec_grade($totalScore);
+                    $gradeLabel = $gradeMeta['grade'];
+                }
+                $pdf->Cell($widthCbe[7], $subjectRowHeight, tr_terminal_report_pdf_text($trMarkFmt($totalScore)), 1, 0, 'C', true);
+                $pdf->Cell($widthCbe[8], $subjectRowHeight, tr_terminal_report_pdf_text($gradeLabel), 1, 0, 'C', true);
+                $pdf->Ln($subjectRowHeight);
+            }
+        }
+    } else {
     $pdf->SetFont('Arial', 'B', 9);
     $pdf->Cell($widthCell[0], $subjectRowHeight, 'SUBJECT', 1, 0, 'C', true);
     $pdf->Cell($widthCell[1], $subjectRowHeight, 'CLASS SCORE', 1, 0, 'C', true);
@@ -766,6 +871,7 @@ function tr_terminal_report_render_student_page($pdf, $con, $userId, $batchId, $
             $pdf->Cell($widthCell[5], $subjectRowHeight, tr_terminal_report_pdf_text($gradeLabel), 1, 0, 'C', true);
             $pdf->Ln($subjectRowHeight);
         }
+    }
     }
 
     $pdf->Ln(1);
@@ -815,6 +921,28 @@ function tr_terminal_report_render_student_page($pdf, $con, $userId, $batchId, $
     $pdf->Cell(0, 6, 'GRADING(S):', 0, 0, 'L', true);
     $pdf->SetFont('Arial', '', 8);
     $pdf->Ln(4);
+    if ($trReportUsesCbe) {
+        /* WAEC grade interpretation for the 60/40 CBE distribution. */
+        $pdf->Cell($widthCell[0], 5, '1. A1 (80-100) EXCELLENT', 0, 0, 'L', true);
+        $pdf->Cell($widthCell[1], 5, '4. C4 (55-59) CREDIT', 0, 0, 'L', true);
+        $pdf->Cell($widthCell[2] + $widthCell[3], 5, '7. D7 (40-44) PASS', 0, 0, 'C', true);
+        $pdf->Ln(4);
+        $pdf->Cell($widthCell[0], 5, '2. B2 (70-79) VERY GOOD', 0, 0, 'L', true);
+        $pdf->Cell($widthCell[1], 5, '5. C5 (50-54) CREDIT', 0, 0, 'L', true);
+        $pdf->Cell($widthCell[2] + $widthCell[3], 5, '8. E8 (35-39) PASS', 0, 0, 'C', true);
+        $pdf->Ln(4);
+        $pdf->Cell($widthCell[0], 5, '3. B3 (60-69) GOOD', 0, 0, 'L', true);
+        $pdf->Cell($widthCell[1], 5, '6. C6 (45-49) CREDIT', 0, 0, 'L', true);
+        $pdf->Cell($widthCell[2] + $widthCell[3], 5, '9. F9 (0-34) FAIL', 0, 0, 'C', true);
+        $pdf->Ln(4);
+        $pdf->SetFont('Arial', 'I', 7);
+        $pdf->Cell(0, 5, tr_terminal_report_pdf_text('ICA = Individual Class Assessment (10) | GCW = Group Classwork (10) | PRAC = Practical/Portfolio (10)'), 0, 0, 'L', true);
+        $pdf->Ln(4);
+        $pdf->Cell(0, 5, tr_terminal_report_pdf_text('OGP = Out-of-Class Group Projects (10) | OIP = Out-of-Class Individual Projects (20) | EXAM = End-of-Term Examination (40)'), 0, 0, 'L', true);
+        $pdf->Ln(4);
+        $pdf->Cell(0, 5, tr_terminal_report_pdf_text('Terminal mark = Continuous Assessment 60% (ICA + GCW + PRAC + OGP + OIP) + End-of-Term Examination 40%. Blank component = not entered.'), 0, 0, 'L', true);
+        $pdf->SetFont('Arial', '', 8);
+    } else {
     $pdf->Cell($widthCell[0], 5, '1. A1 (80%-100%)', 0, 0, 'L', true);
     $pdf->Cell($widthCell[1], 5, '3. B3 (65%-69%) ', 0, 0, 'L', true);
     $pdf->Cell($widthCell[2] + $widthCell[3], 5, '5. C5 (55%-59%)', 0, 0, 'C', true);
@@ -826,6 +954,7 @@ function tr_terminal_report_render_student_page($pdf, $con, $userId, $batchId, $
     $pdf->Cell($widthCell[4] + $widthCell[5], 5, '8 E8 (40%-44%)', 0, 0, 'C', true);
     $pdf->Ln(4);
     $pdf->Cell($widthCell[1] + $widthCell[2] + $widthCell[3] + $widthCell[4] + $widthCell[5], 5, '9. F9 (0%-39%)', 0, 0, 'L', true);
+    }
     $pdf->Ln(4);
 }
 }

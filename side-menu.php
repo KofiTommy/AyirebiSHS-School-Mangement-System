@@ -84,6 +84,7 @@ if($_SESSION['ACCESSLEVEL']=="user" && $_SESSION['SYSTEMTYPE']=="Teacher")
         <a href="upload-class-score-entry.php"><i class="fa fa-upload" ></i> Upload Class Score Entry</a>
         <a href="upload-exam-score-entry.php"><i class="fa fa-upload" ></i> Upload Exam Score Entry</a>
         <a href="upload-classexam-score.php"><i class="fa fa-upload" ></i> Upload Class & Exam Scores</a>
+        <a href="upload-cbe-scores.php"><i class="fa fa-cloud-upload" ></i> Upload CBE National Scores</a>
       </div>
     </li>
 
@@ -234,6 +235,7 @@ else if($_SESSION['ACCESSLEVEL']=="administrator" && $_SESSION['SYSTEMTYPE']=="s
       <a href="upload-class-score-entry.php"><i class="fa fa-upload" ></i> Upload Class Score</a>
       <a href="upload-exam-score-entry.php"><i class="fa fa-upload" ></i> Upload Exam Score</a>
       <a href="upload-classexam-score.php"><i class="fa fa-upload" ></i> Upload Class & Exam Scores</a>
+      <a href="upload-cbe-scores.php"><i class="fa fa-cloud-upload" ></i> Upload CBE National Scores</a>
       <a href="student-terminal-data.php"><i class="fa fa-plus" ></i> Student Remark Data</a>
       <a href="upload-student-remark-data.php"><i class="fa fa-upload" ></i> Upload Students Remark Data</a>
       <a href="terminal-report.php"><i class="fa fa-book" ></i> Terminal Report</a>

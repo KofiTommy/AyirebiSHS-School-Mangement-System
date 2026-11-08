@@ -2,6 +2,8 @@
 session_start();
 $_SESSION['Message'] = "";
 include("dbstring.php");
+include_once("assessment-components-utils.php");
+assessment_scheme_ensure_column($con);
 
 if(!function_exists('school_data_column_exists')){
 function school_data_column_exists($con, $table, $column){
@@ -56,6 +58,10 @@ ensure_school_data_year_column($con);
 @$_AcademicYear = trim((string)$_POST['academicyear']);
 @$_Term = trim((string)$_POST['term']);
 @$_BatchId = trim((string)$_POST['batchid']);
+@$_AssessmentScheme = strtolower(trim((string)$_POST['assessment_scheme']));
+if(!in_array($_AssessmentScheme, array('legacy', 'cbe'), true)){
+    $_AssessmentScheme = '';
+}
 @$_Recordedby = isset($_SESSION['USERID']) ? trim((string)$_SESSION['USERID']) : "";
 
 include("shortcode.php");
@@ -65,15 +71,17 @@ $_FormTerm = $_Term;
 $_FormBatchId = $_BatchId;
 $_FormSchoolCloses = ($_SchoolCloses !== "" && strtotime($_SchoolCloses)) ? date("d/m/Y", strtotime($_SchoolCloses)) : "";
 $_FormSchoolResumes = ($_SchoolResumes !== "" && strtotime($_SchoolResumes)) ? date("d/m/Y", strtotime($_SchoolResumes)) : "";
+$_FormAssessmentScheme = $_AssessmentScheme;
 $_FormButtonText = "SAVE DATA";
 $_IsEditMode = false;
 
 if(isset($_POST['register_school_data'])){
-    if($_Infoid === "" || $_SchoolCloses === "" || $_SchoolResumes === "" || $_AcademicYear === "" || $_Term === "" || $_BatchId === ""){
+    if($_Infoid === "" || $_SchoolCloses === "" || $_SchoolResumes === "" || $_AcademicYear === "" || $_Term === "" || $_BatchId === "" || $_AssessmentScheme === ""){
         $_MissingFields = array();
         if($_AcademicYear === ""){ $_MissingFields[] = "academic year"; }
         if($_Term === ""){ $_MissingFields[] = "semester"; }
         if($_BatchId === ""){ $_MissingFields[] = "batch"; }
+        if($_AssessmentScheme === ""){ $_MissingFields[] = "assessment scheme"; }
         if($_SchoolCloses === ""){ $_MissingFields[] = "a valid school closes date"; }
         if($_SchoolResumes === ""){ $_MissingFields[] = "a valid next semester begins date"; }
         $_SESSION['Message'] = "<div style='color:red;padding:5px;text-align:center;border:1px solid #eaa;background-color:#fee;'>Please complete: ".htmlspecialchars(implode(', ', $_MissingFields), ENT_QUOTES, 'UTF-8').".</div>";
@@ -85,6 +93,7 @@ if(isset($_POST['register_school_data'])){
         $_RecordedbyEsc = mysqli_real_escape_string($con, $_Recordedby);
         $_SchoolClosesEsc = mysqli_real_escape_string($con, $_SchoolCloses);
         $_SchoolResumesEsc = mysqli_real_escape_string($con, $_SchoolResumes);
+        $_AssessmentSchemeEsc = mysqli_real_escape_string($con, $_AssessmentScheme);
 
         $_SQL_CHECK = mysqli_query($con, "SELECT * FROM tblschoolinfo WHERE batchid='$_BatchIdEsc' AND termname='$_TermEsc' AND academicyear='$_AcademicYearEsc' AND infoid<>'$_InfoidEsc' LIMIT 1");
         if($_SQL_CHECK && mysqli_num_rows($_SQL_CHECK) > 0){
@@ -103,11 +112,12 @@ if(isset($_POST['register_school_data'])){
                     academicyear='$_AcademicYearEsc',
                     schoolcloses=STR_TO_DATE('$_SchoolClosesEsc','%Y-%m-%d'),
                     schoolresumes=STR_TO_DATE('$_SchoolResumesEsc','%Y-%m-%d'),
+                    assessment_scheme='$_AssessmentSchemeEsc',
                     recordedby='$_RecordedbyEsc'
                     WHERE infoid='$_InfoidEsc' LIMIT 1");
             } else {
-                $_SQL_EXECUTE = mysqli_query($con, "INSERT INTO tblschoolinfo(infoid,batchid,termname,academicyear,schoolcloses,schoolresumes,datetimeentry,status,recordedby)
-                    VALUES('$_InfoidEsc','$_BatchIdEsc','$_TermEsc','$_AcademicYearEsc',STR_TO_DATE('$_SchoolClosesEsc','%Y-%m-%d'),STR_TO_DATE('$_SchoolResumesEsc','%Y-%m-%d'),NOW(),'active','$_RecordedbyEsc')");
+                $_SQL_EXECUTE = mysqli_query($con, "INSERT INTO tblschoolinfo(infoid,batchid,termname,academicyear,schoolcloses,schoolresumes,assessment_scheme,datetimeentry,status,recordedby)
+                    VALUES('$_InfoidEsc','$_BatchIdEsc','$_TermEsc','$_AcademicYearEsc',STR_TO_DATE('$_SchoolClosesEsc','%Y-%m-%d'),STR_TO_DATE('$_SchoolResumesEsc','%Y-%m-%d'),'$_AssessmentSchemeEsc',NOW(),'active','$_RecordedbyEsc')");
             }
 
             if($_SQL_EXECUTE){
@@ -119,6 +129,7 @@ if(isset($_POST['register_school_data'])){
                 $_FormBatchId = "";
                 $_FormSchoolCloses = "";
                 $_FormSchoolResumes = "";
+                $_FormAssessmentScheme = "";
                 $_FormButtonText = "SAVE DATA";
                 $_IsEditMode = false;
             } else {
@@ -149,6 +160,10 @@ if(isset($_GET["edit_school"])){
         $_FormBatchId = trim((string)$row_edit['batchid']);
         $_FormSchoolCloses = (trim((string)$row_edit['schoolcloses']) !== "") ? date("d/m/Y", strtotime($row_edit['schoolcloses'])) : "";
         $_FormSchoolResumes = (trim((string)$row_edit['schoolresumes']) !== "") ? date("d/m/Y", strtotime($row_edit['schoolresumes'])) : "";
+        $_FormAssessmentScheme = strtolower(trim((string)(isset($row_edit['assessment_scheme']) ? $row_edit['assessment_scheme'] : 'legacy')));
+        if(!in_array($_FormAssessmentScheme, array('legacy', 'cbe'), true)){
+            $_FormAssessmentScheme = 'legacy';
+        }
         $_FormButtonText = "UPDATE DATA";
         $_IsEditMode = true;
     }
@@ -261,6 +276,14 @@ function show_alert(){
 			echo "</select>";
 			?>
 
+			<label>Assessment Scheme</label>
+			<select id="assessment_scheme" name="assessment_scheme" class="validate[required]">
+				<option value="">Select Assessment Scheme</option>
+				<option value="legacy" <?php echo ($_FormAssessmentScheme === "legacy" ? "selected" : ""); ?>>Legacy 30/70 (Class Score 30 + Exam Score 70)</option>
+				<option value="cbe" <?php echo ($_FormAssessmentScheme === "cbe" ? "selected" : ""); ?>>CBE 60/40 (six weighted components + WAEC grades)</option>
+			</select>
+			<small style="display:block;color:#6b7280;margin:4px 0 10px">Legacy keeps the old class/exam score entry. CBE semesters must use the CBE National Scores upload; the 30/70 entry pages are locked for those semesters.</small>
+
 			<div class="school-data-actions"><button class="button-save school-data-btn school-data-btn-primary" id="register_school_data" name="register_school_data"><i class="fa fa-save"></i> <?php echo htmlspecialchars($_FormButtonText, ENT_QUOTES, 'UTF-8'); ?></button></div>
             <?php if($_IsEditMode){ ?>
             <div class="school-data-actions school-data-cancel-row"><a class="school-data-btn school-data-btn-light" href="school-data-entry.php"><i class="fa fa-times"></i> Cancel Edit</a></div>
@@ -287,7 +310,7 @@ if($_SQL_SU && mysqli_num_rows($_SQL_SU) > 0){
 echo "<div class='school-data-table-wrap'>";
 echo "<table class='school-data-table'>";
 echo "<caption>School Data</caption>";
-echo "<thead><th colspan='2'>Task</th><th>Batch</th><th>Year</th><th>Semester</th><th>Label</th><th>School Closes</th><th>Next Semester Begins</th><th>Date/Time</th></thead>";
+echo "<thead><th colspan='2'>Task</th><th>Batch</th><th>Year</th><th>Semester</th><th>Label</th><th>Scheme</th><th>School Closes</th><th>Next Semester Begins</th><th>Date/Time</th></thead>";
 echo "<tbody>";
 while($row = mysqli_fetch_array($_SQL_SU, MYSQLI_ASSOC)){
 $_RowYear = trim((string)$row['academicyear']) !== "" ? trim((string)$row['academicyear']) : date("Y", strtotime((string)$row['datetimeentry']));
@@ -298,6 +321,8 @@ echo "<td align='center'>$row[batch]</td>";
 echo "<td align='center'>$_RowYear</td>";
 echo "<td align='center'>$row[termname]</td>";
 echo "<td align='center'>$_RowYear Semester $row[termname]</td>";				
+$_RowScheme = strtolower(trim((string)(isset($row['assessment_scheme']) ? $row['assessment_scheme'] : 'legacy')));
+echo "<td align='center'>".htmlspecialchars($_RowScheme === 'cbe' ? 'CBE 60/40' : 'Legacy 30/70', ENT_QUOTES, 'UTF-8')."</td>";
 echo "<td align='center'>$row[schoolcloses]</td>";
 echo "<td align='center'>$row[schoolresumes]</td>";
 echo "<td align='center'>$row[datetimeentry]</td>";

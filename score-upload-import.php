@@ -7,8 +7,10 @@ include("audit_notifications.php");
 include("class-teacher-utils.php");
 include_once("score-entry-utils.php");
 include_once("semester-registry-utils.php");
+include_once("assessment-components-utils.php");
 require_once("simplexlsx.class.php");
 semester_registry_ensure_academic_year_column($con);
+assessment_scheme_ensure_column($con);
 
 if(!(class_teacher_is_teacher() || class_teacher_is_admin())){
     header("location:".class_teacher_landing_page());
@@ -161,6 +163,10 @@ if(!$assignmentRow){
     score_upload_finish($redirectUrl, $messages);
 }
 $assignmentApprovalMeta = score_entry_assignment_approval_meta($con, $assignmentRow);
+if(assessment_scheme_for_scope($con, $selectedBatchId, $selectedYearId, $selectedTermId) === 'cbe'){
+    $messages[] = score_entry_alert("error", "This semester is configured for the CBE 60/40 assessment. The legacy template upload is disabled — use the CBE National Scores upload instead.");
+    score_upload_finish($redirectUrl, $messages);
+}
 if($assignmentApprovalMeta && !empty($assignmentApprovalMeta['score_edit_locked'])){
     $messages[] = score_entry_scope_lock_alert($assignmentApprovalMeta);
     score_upload_finish($redirectUrl, $messages);

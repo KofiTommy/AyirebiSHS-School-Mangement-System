@@ -22,6 +22,7 @@ include("dbstring.php");
 include("check-login.php");
 include("audit_notifications.php");
 include("score-entry-utils.php");
+include_once("assessment-components-utils.php");
 if(file_exists(__DIR__.DIRECTORY_SEPARATOR."semester-registry-utils.php")){
     include_once("semester-registry-utils.php");
 }
@@ -62,6 +63,7 @@ if(!function_exists('semester_registry_assignment_year_sql')){
     }
 }
 semester_registry_ensure_academic_year_column($con);
+assessment_scheme_ensure_column($con);
 
 $pageFile = "class-score-entry.php";
 $pageTitle = "Class Score Entry";
@@ -146,7 +148,9 @@ if(isset($_POST['save_all_mark'])){
             }
             $assignmentApprovalMeta = $assignmentRow ? score_entry_assignment_approval_meta($con, $assignmentRow) : null;
 
-            if($assignmentApprovalMeta && !empty($assignmentApprovalMeta['score_edit_locked'])){
+            if(assessment_scheme_for_scope($con, $selectedBatchId, $selectedYearId, $selectedTermId) === 'cbe'){
+                $messages[] = score_entry_alert("error", "This semester is configured for the CBE 60/40 assessment. The legacy ".$scoreLabel." entry is disabled — use the CBE National Scores upload instead.");
+            }elseif($assignmentApprovalMeta && !empty($assignmentApprovalMeta['score_edit_locked'])){
                 $messages[] = score_entry_scope_lock_alert($assignmentApprovalMeta);
             }else{
                 $assignmentStudentContext = score_entry_assignment_student_context(
@@ -383,6 +387,7 @@ if($selectedAssignment){
 
 $scoresReportUrl = "#";
 $uploadUrl = "#";
+$cbeUploadUrl = "#";
 if($selectedAssignment){
     $scoresReportUrl = "scores-report.php?class_id=".urlencode((string)$selectedAssignment['class_entryid'])
         ."&term_id=".urlencode((string)$selectedAssignment['termname'])
@@ -390,6 +395,7 @@ if($selectedAssignment){
         ."&batchid=".urlencode((string)$selectedAssignment['batchid'])
         ."&year_batch=".urlencode((string)$selectedAssignment['assignment_year']);
     $uploadUrl = score_entry_build_url($uploadPage, (string)$selectedAssignment['class_entryid'], (string)$selectedAssignment['termname'], (string)$selectedAssignment['batchid'], (string)$selectedAssignment['subjectid'], "", (string)$selectedAssignment['assignment_year']);
+    $cbeUploadUrl = score_entry_build_url("upload-cbe-scores.php", (string)$selectedAssignment['class_entryid'], (string)$selectedAssignment['termname'], (string)$selectedAssignment['batchid'], (string)$selectedAssignment['subjectid'], "", (string)$selectedAssignment['assignment_year']);
 }
 ?>
 <!DOCTYPE html>
@@ -515,6 +521,7 @@ if($selectedAssignment){
                 <div class="score-entry-action-row">
                     <a class="score-entry-link-button" href="<?php echo score_entry_esc($scoresReportUrl); ?>"><i class="fa fa-line-chart"></i> Scores Report</a>
                     <a class="score-entry-link-button" href="<?php echo score_entry_esc($uploadUrl); ?>"><i class="fa fa-upload"></i> Bulk Upload</a>
+                    <a class="score-entry-link-button" href="<?php echo score_entry_esc($cbeUploadUrl); ?>"><i class="fa fa-cloud-upload"></i> CBE Upload</a>
                 </div>
                 <?php } ?>
             </div>
@@ -553,6 +560,15 @@ if($selectedAssignment){
                     <div class="score-entry-empty-state__actions">
                         <a class="score-entry-link-button" href="<?php echo score_entry_esc($scoresReportUrl); ?>"><i class="fa fa-line-chart"></i> View Saved Scores</a>
                         <a class="score-entry-link-button" href="<?php echo score_entry_esc($uploadUrl); ?>"><i class="fa fa-upload"></i> Bulk Upload Page</a>
+                    </div>
+                </div>
+                <?php } elseif(assessment_scheme_for_scope($con, $selectedAssignment['batchid'], $selectedAssignment['assignment_year'], $selectedAssignment['termname']) === 'cbe'){ ?>
+                <div class="score-entry-empty-state">
+                    <h3>CBE 60/40 semester — legacy entry disabled</h3>
+                    <p>This semester is configured for the CBE 60/40 assessment. <?php echo score_entry_esc($scoreLabel); ?> marks must be uploaded through the CBE National Scores page, one weighted component at a time.</p>
+                    <div class="score-entry-empty-state__actions">
+                        <a class="score-entry-link-button" href="<?php echo score_entry_esc($cbeUploadUrl); ?>"><i class="fa fa-cloud-upload"></i> Open CBE Upload</a>
+                        <a class="score-entry-link-button" href="<?php echo score_entry_esc($scoresReportUrl); ?>"><i class="fa fa-line-chart"></i> View Saved Scores</a>
                     </div>
                 </div>
                 <?php } elseif((int)$selectedAssignment['total_students'] === 0){ ?>

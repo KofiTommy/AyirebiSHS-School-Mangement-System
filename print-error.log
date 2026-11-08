@@ -1,0 +1,12 @@
+[07-Nov-2026 14:28:13 Europe/Berlin] PHP Fatal error:  Uncaught Error: Class "Position" not found in C:\xampp\htdocs\www.2026semester1.com\terminal-report-pdf-utils.php:562
+Stack trace:
+#0 C:\xampp\htdocs\www.2026semester1.com\test-cbe-report.php(43): tr_terminal_report_render_student_page(Object(FPDF), Object(mysqli), 'AY23/GA3/002', '0915zjI5e', '2025', '2', '0935YyjNU', Array)
+#1 {main}
+  thrown in C:\xampp\htdocs\www.2026semester1.com\terminal-report-pdf-utils.php on line 562
+[07-Nov-2026 14:29:32 Europe/Berlin] PHP Fatal error:  Uncaught Error: Call to undefined function semester_registry_assignment_year_sql() in C:\xampp\htdocs\www.2026semester1.com\terminal-report-pdf-utils.php:310
+Stack trace:
+#0 C:\xampp\htdocs\www.2026semester1.com\terminal-report-pdf-utils.php(340): tr_terminal_report_build_assignment_sql(Object(mysqli), 'AY23/GA3/002', '0915zjI5e', '2', '0935YyjNU', '2025')
+#1 C:\xampp\htdocs\www.2026semester1.com\terminal-report-pdf-utils.php(584): tr_terminal_report_fetch_assignment_rows(Object(mysqli), 'AY23/GA3/002', '0915zjI5e', '2', '0935YyjNU', '2025')
+#2 C:\xampp\htdocs\www.2026semester1.com\test-cbe-report.php(45): tr_terminal_report_render_student_page(Object(FPDF), Object(mysqli), 'AY23/GA3/002', '0915zjI5e', '2025', '2', '0935YyjNU', Array)
+#3 {main}
+  thrown in C:\xampp\htdocs\www.2026semester1.com\terminal-report-pdf-utils.php on line 310

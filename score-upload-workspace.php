@@ -24,7 +24,9 @@ include("check-login.php");
 include("class-teacher-utils.php");
 include("score-entry-utils.php");
 include_once("semester-registry-utils.php");
+include_once("assessment-components-utils.php");
 semester_registry_ensure_academic_year_column($con);
+assessment_scheme_ensure_column($con);
 
 if(!(class_teacher_is_teacher() || class_teacher_is_admin())){
     header("location:".class_teacher_landing_page());
@@ -195,6 +197,7 @@ if($selectedAssignment){
 $scoresReportUrl = "#";
 $manualEntryUrl = "#";
 $templateUrl = "#";
+$cbeUploadUrl = "#";
 if($selectedAssignment){
     $scoresReportUrl = "scores-report.php?class_id=".urlencode((string)$selectedAssignment['class_entryid'])
         ."&term_id=".urlencode((string)$selectedAssignment['termname'])
@@ -203,6 +206,7 @@ if($selectedAssignment){
         ."&year_batch=".urlencode((string)$selectedAssignment['assignment_year']);
     $manualEntryUrl = score_entry_build_url($manualEntryPage, (string)$selectedAssignment['class_entryid'], (string)$selectedAssignment['termname'], (string)$selectedAssignment['batchid'], (string)$selectedAssignment['subjectid'], $prefillTotal, (string)$selectedAssignment['assignment_year']);
     $templateUrl = score_entry_build_url($templatePage, (string)$selectedAssignment['class_entryid'], (string)$selectedAssignment['termname'], (string)$selectedAssignment['batchid'], (string)$selectedAssignment['subjectid'], "", (string)$selectedAssignment['assignment_year']);
+    $cbeUploadUrl = score_entry_build_url("upload-cbe-scores.php", (string)$selectedAssignment['class_entryid'], (string)$selectedAssignment['termname'], (string)$selectedAssignment['batchid'], (string)$selectedAssignment['subjectid'], "", (string)$selectedAssignment['assignment_year']);
 }
 
 ?>
@@ -331,6 +335,7 @@ if($selectedAssignment){
                     <a class="score-entry-link-button" href="<?php echo score_entry_esc($scoresReportUrl); ?>"><i class="fa fa-line-chart"></i> Scores Report</a>
                     <a class="score-entry-link-button" href="<?php echo score_entry_esc($manualEntryUrl); ?>"><i class="fa fa-pencil"></i> Manual Entry</a>
                     <a class="score-entry-link-button" href="<?php echo score_entry_esc($templateUrl); ?>"><i class="fa fa-download"></i> Template Builder</a>
+                    <a class="score-entry-link-button" href="<?php echo score_entry_esc($cbeUploadUrl); ?>"><i class="fa fa-cloud-upload"></i> CBE Upload</a>
                 </div>
                 <?php } ?>
             </div>
@@ -370,6 +375,14 @@ if($selectedAssignment){
                         <a class="score-entry-link-button" href="<?php echo score_entry_esc($scoresReportUrl); ?>"><i class="fa fa-line-chart"></i> View Saved Scores</a>
                         <a class="score-entry-link-button" href="<?php echo score_entry_esc($manualEntryUrl); ?>"><i class="fa fa-pencil"></i> Manual Entry</a>
                         <a class="score-entry-link-button" href="<?php echo score_entry_esc($templateUrl); ?>"><i class="fa fa-download"></i> Template Builder</a>
+                    </div>
+                </div>
+                <?php } elseif(assessment_scheme_for_scope($con, $selectedAssignment['batchid'], $selectedAssignment['assignment_year'], $selectedAssignment['termname']) === 'cbe'){ ?>
+                <div class="score-entry-empty-state">
+                    <h3>CBE 60/40 semester — legacy template upload disabled</h3>
+                    <p>This semester is configured for the CBE 60/40 assessment. Upload each weighted component through the CBE National Scores page instead of the legacy template.</p>
+                    <div class="score-entry-empty-state__actions">
+                        <a class="score-entry-link-button" href="<?php echo score_entry_esc($cbeUploadUrl); ?>"><i class="fa fa-cloud-upload"></i> Open CBE Upload</a>
                     </div>
                 </div>
                 <?php } elseif((int)$selectedAssignment['total_students'] === 0){ ?>
