@@ -163,7 +163,7 @@ if(!$assignmentRow){
     score_upload_finish($redirectUrl, $messages);
 }
 $assignmentApprovalMeta = score_entry_assignment_approval_meta($con, $assignmentRow);
-if(assessment_scheme_for_scope($con, $selectedBatchId, $selectedYearId, $selectedTermId) === 'cbe'){
+if(assessment_scheme_for_period($assignmentRow['assignment_year'], $assignmentRow['termname']) !== 'legacy'){
     $messages[] = score_entry_alert("error", "This semester is configured for the CBE 60/40 assessment. The legacy template upload is disabled — use the CBE National Scores upload instead.");
     score_upload_finish($redirectUrl, $messages);
 }

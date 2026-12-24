@@ -1,9 +1,0 @@
-{
-  "name": "spa-mockups",
-  "private": true,
-  "version": "0.1.0",
-  "description": "Brainstorming mockups for the Ghana spa booking platform",
-  "scripts": {
-    "dev": "node server.mjs"
-  }
-}

@@ -135,7 +135,9 @@ function ags_build_tool_catalog(){
         array("href" => "waec-analysis.php", "label" => "WAEC Analysis", "icon" => "fa-line-chart", "description" => "Review WAEC analysis and exam performance trends.", "keywords" => "waec analysis external exams performance"),
         array("href" => "lesson-timetable-report.php", "label" => "Lesson Timetable", "icon" => "fa-calendar", "description" => "Open the lesson timetable report.", "keywords" => "lesson timetable class schedule"),
         array("href" => "course-registration-admin.php", "label" => "Course Registration", "icon" => "fa-list-alt", "description" => "Manage semester course registration windows.", "keywords" => "course registration subjects electives"),
-        array("href" => "student-house-assignment.php", "label" => "Student House Assignment", "icon" => "fa-home", "description" => "Assign students to houses and print house lists.", "keywords" => "student house assignment dormitory")
+        array("href" => "student-house-assignment.php", "label" => "Student House Assignment", "icon" => "fa-home", "description" => "Assign students to houses and print house lists.", "keywords" => "student house assignment dormitory"),
+        array("href" => "pta-admin.php", "label" => "PTA Management", "icon" => "fa-users", "description" => "Create PTA events, assign teachers to classes, track parent attendance and payments, and export the master summary.", "keywords" => "pta parents teachers association meeting registration attendance payments check-in"),
+        array("href" => "pta-teacher.php", "label" => "PTA Check-In", "icon" => "fa-check-square-o", "description" => "Teacher desk for PTA day: mark parents present and record payments per class.", "keywords" => "pta check in parents attendance fee collection teacher")
     );
 
     if(function_exists('um_module_catalog')){

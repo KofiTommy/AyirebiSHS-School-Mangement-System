@@ -148,7 +148,7 @@ if(isset($_POST['save_all_mark'])){
             }
             $assignmentApprovalMeta = $assignmentRow ? score_entry_assignment_approval_meta($con, $assignmentRow) : null;
 
-            if(assessment_scheme_for_scope($con, $selectedBatchId, $selectedYearId, $selectedTermId) === 'cbe'){
+            if(assessment_scheme_for_period($assignmentRow['assignment_year'], $assignmentRow['termname']) !== 'legacy'){
                 $messages[] = score_entry_alert("error", "This semester is configured for the CBE 60/40 assessment. The legacy ".$scoreLabel." entry is disabled — use the CBE National Scores upload instead.");
             }elseif($assignmentApprovalMeta && !empty($assignmentApprovalMeta['score_edit_locked'])){
                 $messages[] = score_entry_scope_lock_alert($assignmentApprovalMeta);

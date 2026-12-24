@@ -1,0 +1,683 @@
+/* =============================================================
+   PTA Registration & Payment Module — complete stylesheet
+   Self-contained: defines the full design system used by
+   pta-admin.php and pta-teacher.php (page chrome, hero, panels,
+   forms, tables, stat cards, tabs, check-in cards).
+   Palette follows the school dashboard blues (#0f4e8f/#176fb8).
+   ============================================================= */
+
+.cta-page {
+    min-height: 100vh;
+    padding: 22px;
+    box-sizing: border-box;
+    background:
+        radial-gradient(circle at top left, rgba(16, 76, 142, 0.12), transparent 34%),
+        linear-gradient(135deg, #f5f8fc 0%, #eaf0f8 100%);
+    color: #1b2b41;
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cta-page *,
+.cta-page *::before,
+.cta-page *::after {
+    box-sizing: border-box;
+}
+
+/* ---------------- Hero ---------------- */
+.cta-hero {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0 auto 18px;
+    padding: 24px;
+    border: 1px solid rgba(19, 65, 116, 0.12);
+    border-radius: 24px;
+    background: linear-gradient(135deg, #ffffff 0%, #eef5ff 100%);
+    box-shadow: 0 18px 45px rgba(21, 54, 91, 0.12);
+}
+
+.cta-kicker {
+    display: inline-flex;
+    margin-bottom: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #dcecff;
+    color: #0f4e8f;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cta-hero h1,
+.cta-panel-heading h2 {
+    margin: 0;
+    color: #12365d;
+    line-height: 1.15;
+}
+
+.cta-hero h1 {
+    font-size: clamp(26px, 4vw, 42px);
+}
+
+.cta-hero p,
+.cta-panel-heading p {
+    margin: 8px 0 0;
+    color: #5a6f87;
+}
+
+.cta-hero-card {
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #123f70 0%, #176fb8 100%);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.cta-hero-card i {
+    font-size: 30px;
+    color: #cfe4ff;
+}
+
+.cta-hero-card span {
+    font-weight: 800;
+}
+
+/* ---------------- Layout & panels ---------------- */
+.cta-layout {
+    display: grid;
+    grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.cta-panel {
+    border: 1px solid rgba(19, 65, 116, 0.12);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 16px 40px rgba(21, 54, 91, 0.1);
+}
+
+.cta-form-panel {
+    position: sticky;
+    top: 12px;
+    padding: 18px;
+}
+
+.cta-list-panel {
+    padding: 18px;
+    overflow: hidden;
+}
+
+.cta-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.cta-panel-heading h2 {
+    font-size: 20px;
+}
+
+.cta-icon {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 14px;
+    background: #e5f0ff;
+    color: #12599c;
+}
+
+/* ---------------- Forms ---------------- */
+.cta-form-panel form {
+    display: grid;
+    gap: 12px;
+}
+
+.cta-form-panel label {
+    color: #2a405b;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.cta-form-panel select,
+.cta-form-panel input[type="text"],
+.cta-form-panel input[type="date"],
+.cta-form-panel input[type="number"],
+.cta-form-panel input[type="tel"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #d7e1ed;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #1b2b41;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cta-form-panel select:focus,
+.cta-form-panel input:focus {
+    border-color: #1c6fb5;
+    box-shadow: 0 0 0 4px rgba(28, 111, 181, 0.12);
+}
+
+.cta-actions,
+.cta-print-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cta-print-row {
+    margin-bottom: 14px;
+}
+
+/* ---------------- Buttons ---------------- */
+.cta-btn,
+.cta-page .button-save {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.cta-btn-primary,
+.cta-page .button-save.cta-btn-primary {
+    background: linear-gradient(135deg, #0f4e8f 0%, #176fb8 100%);
+    color: #ffffff !important;
+    box-shadow: 0 10px 22px rgba(23, 111, 184, 0.22);
+}
+
+.cta-btn-print,
+.cta-page .button-save.cta-btn-print {
+    background: linear-gradient(135deg, #17643b 0%, #218c55 100%);
+    color: #ffffff !important;
+    box-shadow: 0 10px 22px rgba(33, 140, 85, 0.22);
+}
+
+.cta-btn-cancel {
+    background: #edf2f7;
+    color: #12365d;
+}
+
+/* ---------------- Tables ---------------- */
+.cta-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e1eaf4;
+    border-radius: 18px;
+    background: #ffffff;
+}
+
+.cta-table {
+    width: 100%;
+    min-width: 820px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #ffffff;
+}
+
+.cta-table caption {
+    padding: 16px;
+    color: #12365d;
+    font-size: 18px;
+    font-weight: 900;
+    text-align: left;
+    background: #f5f9fe;
+}
+
+.cta-table thead th {
+    padding: 12px 10px;
+    background: #123f70;
+    color: #ffffff;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cta-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #edf2f7;
+    color: #253b56;
+    vertical-align: middle;
+}
+
+.cta-table tbody tr:hover td {
+    background: #f8fbff;
+}
+
+.cta-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.cta-row-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    text-decoration: none;
+}
+
+.cta-action-warning { background: #fff7ed; color: #b45309; }
+.cta-action-edit { background: #e8f1ff; color: #12599c; }
+.cta-action-danger { background: #fff1f2; color: #b91c1c; }
+
+/* ---------------- Status badges ---------------- */
+.pta-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.pta-status--open { background: #dcfce7; color: #166534; }
+.pta-status--upcoming { background: #dbeafe; color: #1e40af; }
+.pta-status--closed { background: #fee2e2; color: #991b1b; }
+
+/* ---------------- Stat cards ---------------- */
+.pta-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.pta-stat {
+    padding: 18px;
+    border: 1px solid rgba(19, 65, 116, 0.12);
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ffffff 0%, #f2f7ff 100%);
+    box-shadow: 0 12px 28px rgba(21, 54, 91, 0.08);
+}
+
+.pta-stat i {
+    font-size: 22px;
+    color: #12599c;
+}
+
+.pta-stat__value {
+    display: block;
+    margin-top: 8px;
+    color: #12365d;
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 900;
+    line-height: 1.1;
+}
+
+.pta-stat__label {
+    display: block;
+    margin-top: 4px;
+    color: #5a6f87;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.pta-stat--money { background: linear-gradient(135deg, #123f70 0%, #176fb8 100%); }
+.pta-stat--money i,
+.pta-stat--money .pta-stat__value,
+.pta-stat--money .pta-stat__label { color: #ffffff; }
+
+.pta-progress {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(226, 232, 240, 0.9);
+    overflow: hidden;
+    margin-top: 6px;
+}
+
+.pta-stat--money .pta-progress { background: rgba(255, 255, 255, 0.25); }
+
+.pta-progress__bar {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%);
+}
+
+/* ---------------- Tabs ---------------- */
+.pta-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.pta-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid #d7e1ed;
+    background: #ffffff;
+    color: #12365d;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pta-tab:hover { border-color: #176fb8; color: #176fb8; }
+
+.pta-tab--active {
+    background: linear-gradient(135deg, #0f4e8f 0%, #176fb8 100%);
+    border-color: transparent;
+    color: #ffffff !important;
+    box-shadow: 0 8px 18px rgba(23, 111, 184, 0.25);
+}
+
+.pta-tab__count {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(18, 54, 93, 0.08);
+    font-size: 11px;
+}
+
+.pta-tab--active .pta-tab__count { background: rgba(255, 255, 255, 0.22); }
+
+/* ---------------- Toolbar / notes ---------------- */
+.pta-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.pta-toolbar .cta-print-row { margin-bottom: 0; justify-content: flex-start; }
+
+.pta-note {
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 13px;
+}
+
+.pta-empty {
+    padding: 32px 16px;
+    text-align: center;
+    color: #6b7f95;
+}
+
+.pta-mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.pta-badge {
+    display: inline-flex;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.pta-badge--present { background: #dcfce7; color: #166534; }
+.pta-badge--absent { background: #fee2e2; color: #991b1b; }
+.pta-badge--none { background: #e2e8f0; color: #475569; }
+.pta-badge--paid { background: #dbeafe; color: #1e40af; }
+.pta-badge--linked { background: #ede9fe; color: #5b21b6; }
+
+/* ---------------- Check-in cards ---------------- */
+.pta-checkin-list {
+    display: grid;
+    gap: 12px;
+}
+
+.pta-checkin {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    border: 1px solid #e1eaf4;
+    border-radius: 18px;
+    background: #ffffff;
+}
+
+.pta-checkin--present { border-left: 6px solid #16a34a; background: #f6fdf8; }
+.pta-checkin--absent { border-left: 6px solid #dc2626; background: #fef7f7; }
+
+.pta-checkin__student { min-width: 0; }
+
+.pta-checkin__student strong {
+    display: block;
+    color: #12365d;
+    font-size: 15px;
+}
+
+.pta-checkin__student small { color: #6b7f95; }
+
+.pta-checkin__form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    align-items: end;
+}
+
+.pta-checkin__form label {
+    display: grid;
+    gap: 4px;
+    color: #2a405b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pta-checkin__form input[type="text"],
+.pta-checkin__form input[type="tel"],
+.pta-checkin__form input[type="number"],
+.pta-checkin__form select {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #d7e1ed;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1b2b41;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+
+.pta-checkin__form input:focus,
+.pta-checkin__form select:focus {
+    border-color: #1c6fb5;
+    box-shadow: 0 0 0 3px rgba(28, 111, 181, 0.12);
+}
+
+.pta-checkin__actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.pta-checkin__actions .cta-btn { min-height: 42px; padding: 8px 14px; }
+
+/* ---------------- Receipts (payments) ---------------- */
+.pta-receipts {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 12px 14px;
+    border: 1px dashed #cdd9e8;
+    border-radius: 14px;
+    background: #fbfdff;
+}
+
+.pta-receipts__label {
+    color: #6b7f95;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pta-receipt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 7px 10px;
+    border: 1px solid #e1eaf4;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 13px;
+}
+
+.pta-receipt__no {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eef4fb;
+    color: #12365d;
+    font-weight: 800;
+}
+
+.pta-receipt__amount { color: #166534; font-weight: 800; }
+.pta-receipt__method { color: #2a405b; font-weight: 700; }
+
+.pta-receipt__ref {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: #f5f3ff;
+    color: #5b21b6;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pta-receipt__time { color: #6b7f95; font-size: 12px; }
+
+.pta-receipt__void {
+    margin-left: auto;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pta-receipt__void:hover { text-decoration: underline; }
+
+.pta-receipts__add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.pta-receipts__add input[type="number"],
+.pta-receipts__add input[type="text"],
+.pta-receipts__add select {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #d7e1ed;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1b2b41;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+
+.pta-receipts__add input:focus,
+.pta-receipts__add select:focus {
+    border-color: #1c6fb5;
+    box-shadow: 0 0 0 3px rgba(28, 111, 181, 0.12);
+}
+
+.pta-receipts__add .cta-btn { min-height: 40px; padding: 8px 14px; }
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 1040px) {
+    .cta-page { padding: 14px; }
+    .cta-layout { grid-template-columns: 1fr; }
+    .cta-form-panel { position: static; }
+    .cta-hero { flex-direction: column; }
+    .cta-hero-card { min-width: 0; }
+}
+
+@media (max-width: 900px) {
+    .pta-checkin { grid-template-columns: 1fr; }
+    .pta-checkin__actions { justify-content: stretch; }
+    .pta-checkin__actions .cta-btn { flex: 1; }
+}
+
+@media (max-width: 640px) {
+    .cta-page { padding: 10px; }
+    .cta-hero, .cta-panel { border-radius: 18px; }
+    .cta-hero, .cta-form-panel, .cta-list-panel { padding: 14px; }
+    .cta-actions, .cta-print-row, .cta-btn, .cta-page .button-save { width: 100%; }
+    .cta-panel-heading { align-items: flex-start; }
+    .cta-table { min-width: 720px; }
+}
+
+/* ---------------- Print ---------------- */
+@media print {
+    .header, .print-hide, .cta-hero, .cta-form-panel,
+    .pta-toolbar, .pta-tabs, .pta-checkin__actions, .pta-toggle,
+    .pta-receipts__add, .pta-receipt__void {
+        display: none !important;
+    }
+
+    .main-platform, .cta-page {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+    }
+
+    .cta-layout { display: block; }
+
+    .cta-panel, .cta-list-panel {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+    }
+
+    .cta-table-wrap { overflow: visible; border: 0; }
+
+    .cta-table { width: 100% !important; min-width: 0; border-collapse: collapse; }
+
+    .pta-checkin { border: 1px solid #cbd5e1; break-inside: avoid; }
+    .pta-checkin__form { display: none; }
+    .pta-receipts { background: #ffffff; border-color: #cbd5e1; break-inside: avoid; }
+    .pta-stats { grid-template-columns: repeat(4, 1fr); }
+    .pta-stat--money { background: #ffffff; color: #12365d; }
+    .pta-stat--money i, .pta-stat--money .pta-stat__value, .pta-stat--money .pta-stat__label { color: #12365d; }
+}

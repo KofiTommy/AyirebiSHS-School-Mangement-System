@@ -58,7 +58,7 @@ ensure_school_data_year_column($con);
 @$_AcademicYear = trim((string)$_POST['academicyear']);
 @$_Term = trim((string)$_POST['term']);
 @$_BatchId = trim((string)$_POST['batchid']);
-@$_AssessmentScheme = strtolower(trim((string)$_POST['assessment_scheme']));
+$_AssessmentScheme = assessment_scheme_for_period($_AcademicYear, $_Term);
 if(!in_array($_AssessmentScheme, array('legacy', 'cbe'), true)){
     $_AssessmentScheme = '';
 }
@@ -277,12 +277,7 @@ function show_alert(){
 			?>
 
 			<label>Assessment Scheme</label>
-			<select id="assessment_scheme" name="assessment_scheme" class="validate[required]">
-				<option value="">Select Assessment Scheme</option>
-				<option value="legacy" <?php echo ($_FormAssessmentScheme === "legacy" ? "selected" : ""); ?>>Legacy 30/70 (Class Score 30 + Exam Score 70)</option>
-				<option value="cbe" <?php echo ($_FormAssessmentScheme === "cbe" ? "selected" : ""); ?>>CBE 60/40 (six weighted components + WAEC grades)</option>
-			</select>
-			<small style="display:block;color:#6b7280;margin:4px 0 10px">Legacy keeps the old class/exam score entry. CBE semesters must use the CBE National Scores upload; the 30/70 entry pages are locked for those semesters.</small>
+			<p>Automatic for all batches: before 2027, the existing report system applies. From 2027 Semester 1, assessments /80 are scaled to /60 and examination /100 to /40. This boundary cannot be overridden here.</p>
 
 			<div class="school-data-actions"><button class="button-save school-data-btn school-data-btn-primary" id="register_school_data" name="register_school_data"><i class="fa fa-save"></i> <?php echo htmlspecialchars($_FormButtonText, ENT_QUOTES, 'UTF-8'); ?></button></div>
             <?php if($_IsEditMode){ ?>
@@ -321,7 +316,7 @@ echo "<td align='center'>$row[batch]</td>";
 echo "<td align='center'>$_RowYear</td>";
 echo "<td align='center'>$row[termname]</td>";
 echo "<td align='center'>$_RowYear Semester $row[termname]</td>";				
-$_RowScheme = strtolower(trim((string)(isset($row['assessment_scheme']) ? $row['assessment_scheme'] : 'legacy')));
+$_RowScheme = assessment_scheme_for_period($row['academicyear'], $row['termname']);
 echo "<td align='center'>".htmlspecialchars($_RowScheme === 'cbe' ? 'CBE 60/40' : 'Legacy 30/70', ENT_QUOTES, 'UTF-8')."</td>";
 echo "<td align='center'>$row[schoolcloses]</td>";
 echo "<td align='center'>$row[schoolresumes]</td>";

@@ -4,7 +4,13 @@ $_SESSION['Message']="";
 ?>
 
 <?php
-include("dbstring.php");
+require_once 'check-login.php';
+require_once 'house-master-utils.php';
+if (!house_master_can_manage_module($con, 'student_teacher_registration')) {
+    header('Location: '.house_master_landing_page());
+    exit;
+}
+$_SESSION['register_token'] ??= bin2hex(random_bytes(32));
 
 @$_UserID=$_POST['userid'];
 @$_Firstname=$_POST['firstname'];
@@ -137,13 +143,67 @@ include("menu.php");
 				<i class="fa fa-file-excel-o"></i>
 				<label for="file1">Upload Excel File*</label>
 				<p>Choose the completed register spreadsheet from your device.</p>
-				<input type="file" id="file1" name="file1" />
+				<input type="file" id="file1" name="file1" accept=".xlsx" required />
+				<input type="hidden" name="token" value="<?= htmlspecialchars($_SESSION['register_token'], ENT_QUOTES, 'UTF-8') ?>">
 			</div>
 
 			<div class="upload-register-actions">
 				<button class="button-pay upload-register-btn upload-register-btn-primary" id="submit_group_data" name="submit_group_data"><i class="fa fa-upload" ></i> Upload Data</button>
 			</div>
+            <progress id="registrationProgress" hidden style="width:100%"></progress>
+            <p id="registrationStatus" role="status"></p>
+            <ul id="registrationIssues" style="max-height:15rem;overflow:auto"></ul>
+            <a href="upload-register.php" id="registrationRefresh" hidden>Review today's uploaded accounts</a>
 		</form>
+        <script>
+        document.getElementById('form1').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const button = document.getElementById('submit_group_data');
+            if (button.disabled) return;
+            const file = document.getElementById('file1');
+            const data = new FormData(this);
+            const progress = document.getElementById('registrationProgress');
+            const status = document.getElementById('registrationStatus');
+            const issues = document.getElementById('registrationIssues');
+            const refresh = document.getElementById('registrationRefresh');
+            let offset = 0, total, added = 0, existing = 0, failed = 0, blank = 0;
+            button.disabled = file.disabled = true;
+            refresh.hidden = true;
+            progress.hidden = false;
+            progress.value = 0;
+            issues.textContent = '';
+            status.textContent = 'Reading workbook…';
+            try {
+                do {
+                    data.set('offset', String(offset));
+                    const response = await fetch(this.action, {method:'POST',body:data});
+                    if (!response.ok || response.redirected) throw new Error();
+                    const result = await response.json();
+                    if (result.error) { status.textContent = result.error; return; }
+                    if (!(result.next > offset) || (offset && total !== result.total)) throw new Error();
+                    offset = result.next;
+                    total = result.total;
+                    added += result.added;
+                    existing += result.existing;
+                    failed += result.failed;
+                    blank += result.blank;
+                    for (const reason of result.issues) {
+                        const item = document.createElement('li');
+                        item.textContent = reason;
+                        issues.appendChild(item);
+                    }
+                    progress.max = total;
+                    progress.value = offset;
+                    status.textContent = offset+' of '+total+' rows checked · '+added+' added · '+existing+' already registered · '+failed+' failed · '+blank+' blank';
+                } while (offset < total);
+                refresh.hidden = false;
+            } catch {
+                status.textContent = 'Upload interrupted after '+offset+' confirmed rows. Retry the same file. Existing accounts will be skipped.';
+            } finally {
+                button.disabled = file.disabled = false;
+            }
+        });
+        </script>
 		</aside>
 
 		<main class="upload-register-panel upload-register-list-panel">

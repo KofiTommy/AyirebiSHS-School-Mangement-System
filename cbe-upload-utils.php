@@ -171,25 +171,32 @@ if(!function_exists('cbe_parse_workbook')){
             return array();
         }
         $rows = $xlsx->rows();
+        if(is_array($rows) && count($rows) > 5000){
+            $errorMessage = 'The workbook exceeds the 5,000-row limit. Upload one class at a time.';
+            return array();
+        }
         if(!is_array($rows) || count($rows) < 2){
             $errorMessage = "The workbook is empty or has no student rows.";
             return array();
         }
 
-        /* Locate the header row (CBE exports may add title rows above the table). */
+        /* Locate the header row (CBE exports may add title rows above the table).
+           Two official layouts exist:
+           - older export: School Code | Name | CassRefID | ... | SUBJECT | Score | OverallScore
+           - current .xlsm export: AssRefID | Name | ... | SID | MID | ... | Score | OverAllScore */
         $headerIndex = -1;
         $columnMap = array();
         foreach($rows as $i => $row){
             foreach($row as $cell){
                 $cellNorm = preg_replace('/[^a-z0-9]/', '', strtolower((string)$cell));
-                if($cellNorm === 'cassrefid'){
+                if($cellNorm === 'cassrefid' || $cellNorm === 'assrefid'){
                     $headerIndex = $i;
                     break 2;
                 }
             }
         }
         if($headerIndex < 0){
-            $errorMessage = "Could not find the CBE header row (a 'CassRefID' column is required). Upload the unmodified CBE export.";
+            $errorMessage = "Could not find the CBE header row (an 'AssRefID' or 'CassRefID' column is required). Upload the unmodified CBE export.";
             return array();
         }
         foreach($rows[$headerIndex] as $colIndex => $cell){
@@ -198,7 +205,8 @@ if(!function_exists('cbe_parse_workbook')){
                 $columnMap[$key] = $colIndex;
             }
         }
-        $needed = array('name' => 'name', 'cassrefid' => 'cassrefid', 'subject' => 'subject', 'score' => 'score', 'overallscore' => 'overallscore');
+        /* Required: name, score, overall, and a national reference column. */
+        $needed = array('name' => 'name', 'score' => 'score', 'overallscore' => 'overallscore');
         foreach($needed as $alias => $key){
             if(!isset($columnMap[$key])){
                 $errorMessage = "The CBE export is missing the '".ucfirst($key)."' column. Upload the unmodified CBE export.";
@@ -206,16 +214,31 @@ if(!function_exists('cbe_parse_workbook')){
             }
             $columnMap[$alias] = $columnMap[$key];
         }
+        $refKey = isset($columnMap['assrefid']) ? 'assrefid' : 'cassrefid';
+        if(!isset($columnMap[$refKey])){
+            $errorMessage = "The CBE export is missing the national reference column ('AssRefID' or 'CassRefID'). Upload the unmodified CBE export.";
+            return array();
+        }
+        $columnMap['refid'] = $columnMap[$refKey];
+        /* SUBJECT only exists in the older export layout; the .xlsm export
+           identifies the subject by code (SID), which the teacher's selected
+           sheet on this portal already pins down. */
+        if(isset($columnMap['subject'])){
+            $columnMap['subject_col'] = $columnMap['subject'];
+        }
 
         $parsed = array();
         for($r = $headerIndex + 1; $r < count($rows); $r++){
             $row = $rows[$r];
             $get = function($alias) use ($row, $columnMap){
+                if(!isset($columnMap[$alias])){
+                    return "";
+                }
                 $idx = $columnMap[$alias];
                 return isset($row[$idx]) ? trim((string)$row[$idx]) : "";
             };
             $name = $get('name');
-            $cassId = strtoupper($get('cassrefid'));
+            $cassId = strtoupper($get('refid'));
             if($name === '' && $cassId === ''){
                 continue;
             }
@@ -227,7 +250,13 @@ if(!function_exists('cbe_parse_workbook')){
                 'learning_area' => $get('learningarea'),
                 'year_of_entry' => $get('yearofentry'),
                 'subcode' => $get('subcode'),
-                'subject' => $get('subject'),
+                'subject' => $get('subject_col'),
+                'sid' => $get('sid'),
+                'mid' => $get('mid'),
+                'cid' => $get('cid'),
+                'tid' => $get('tid'),
+                'gender' => $get('gender'),
+                'date_of_birth' => $get('dateofbirth'),
                 'score' => $get('score'),
                 'overall' => $get('overallscore'),
             );
@@ -240,6 +269,32 @@ if(!function_exists('cbe_parse_workbook')){
     }
 }
 
+if(!function_exists('cbe_guess_component')){
+    /* Filename suggestion only. Source codes are unverified and the teacher
+       must explicitly confirm the assessment category and subject. */
+    function cbe_guess_component($fileName, $mid = ''){
+        $norm = preg_replace('/[^a-z0-9 ]/', ' ', strtolower((string)$fileName));
+        $norm = preg_replace('/\s+/', ' ', trim($norm));
+        if(preg_match('/end[ -]?of[ -]?term|terminal|final exam/', $norm)){
+            return 'End-of-Term Examination';
+        }
+        if(preg_match('/practical|portfolio|portforlio/', $norm)){
+            return 'Individual Practical/Portfolio';
+        }
+        if(preg_match('/group project|research|case stud/', $norm)){
+            return 'Group Projects';
+        }
+        if(preg_match('/mid[ -]?sem/', $norm)){
+            return 'Mid-Semester Assessment';
+        }
+        if(preg_match('/individual/', $norm)){
+            return 'Individual Class Assessment';
+        }
+        // Source codes have not been verified; only the teacher selects the category.
+        return '';
+    }
+}
+
 if(!function_exists('cbe_propose_matches')){
     /* Adds 'status' + 'proposed_userid' to each parsed row.
        Statuses: id | name | fuzzy | unmatched */
@@ -249,7 +304,7 @@ if(!function_exists('cbe_propose_matches')){
         $byName = array();
         foreach($roster as $student){
             if($student['cass_refid'] !== ''){
-                $byCass[$student['cass_refid']] = $student['userid'];
+                $byCass[$student['cass_refid']][] = $student['userid'];
             }
             foreach($student['name_perms'] as $perm){
                 if(!isset($byName[$perm])){
@@ -266,9 +321,11 @@ if(!function_exists('cbe_propose_matches')){
             $matchScore = 0;
 
             if($row['cass_refid'] !== '' && isset($byCass[$row['cass_refid']])){
-                $status = 'id';
-                $proposed = $byCass[$row['cass_refid']];
-                $matchScore = 100;
+                if(count(array_unique($byCass[$row['cass_refid']])) === 1){
+                    $status = 'id';
+                    $proposed = $byCass[$row['cass_refid']][0];
+                    $matchScore = 100;
+                }
             }else{
                 $excelNorm = cbe_normalize_name($row['name']);
                 if($excelNorm !== '' && isset($byName[$excelNorm]) && count($byName[$excelNorm]) === 1){
@@ -283,7 +340,7 @@ if(!function_exists('cbe_propose_matches')){
                     /* Fuzzy proposals need a high score AND a clear margin over
                        the runner-up; ambiguous near-ties stay unmatched for the
                        teacher to decide. */
-                    if($best['userid'] !== '' && $best['score'] >= 85 && ($best['margin'] >= 8 || $best['score'] >= 95)){
+                    if($best['userid'] !== '' && $best['score'] >= 85 && $best['margin'] >= 8){
                         $status = 'fuzzy';
                         $proposed = $best['userid'];
                         $matchScore = $best['score'];
@@ -307,11 +364,50 @@ if(!function_exists('cbe_store_cass_mapping')){
         $userIdSafe = mysqli_real_escape_string($con, (string)$userId);
         $cassSafe = mysqli_real_escape_string($con, strtoupper(trim((string)$cassRefId)));
         if($cassSafe === ''){
-            return;
+            throw new RuntimeException('A student reference is required.');
         }
-        @mysqli_query($con, "UPDATE tblsystemuser SET cass_refid='$cassSafe'
+        $check = mysqli_query($con, "SELECT userid,cass_refid FROM tblsystemuser
+            WHERE userid='$userIdSafe' OR cass_refid='$cassSafe' FOR UPDATE");
+        while($existing = mysqli_fetch_assoc($check)){
+            if((string)$existing['userid'] !== (string)$userId ||
+                (trim((string)$existing['cass_refid']) !== '' && strtoupper(trim($existing['cass_refid'])) !== strtoupper(trim($cassRefId)))){
+                throw new RuntimeException('A student reference conflicts with a saved identity. No marks were saved; ask the administrator to review the mapping.');
+            }
+        }
+        mysqli_query($con, "UPDATE tblsystemuser SET cass_refid='$cassSafe'
             WHERE userid='$userIdSafe' AND (cass_refid IS NULL OR cass_refid='')");
     }
+}
+
+function cbe_ensure_import_audit($con){
+    mysqli_query($con, "CREATE TABLE IF NOT EXISTS tblcbeimportaudit (
+        markid VARCHAR(100) NOT NULL PRIMARY KEY,
+        source_file VARCHAR(255) NOT NULL,
+        source_sha256 CHAR(64) NOT NULL,
+        source_reference VARCHAR(40) NOT NULL,
+        raw_score DECIMAL(10,4) NOT NULL,
+        raw_maximum DECIMAL(10,4) NOT NULL,
+        component_weight DECIMAL(10,4) NOT NULL,
+        recordedby VARCHAR(100) NOT NULL,
+        recorded_at DATETIME NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+function cbe_workbook_file_error($path){
+    $size = filesize($path);
+    if($size === false || $size < 1 || $size > 10 * 1024 * 1024){ return 'Upload an Excel workbook no larger than 10 MB.'; }
+    if(!class_exists('ZipArchive')){ return 'The PHP ZIP extension must be enabled to validate Excel uploads.'; }
+    $zip = new ZipArchive();
+    if($zip->open($path) !== true){ return 'The file is not a valid .xlsx or .xlsm workbook.'; }
+    $expanded = 0; $error = '';
+    if($zip->numFiles > 2000){ $error = 'The workbook contains too many files.'; }
+    for($i=0; $i<$zip->numFiles && $error===''; $i++){
+        $entry = $zip->statIndex($i);
+        $expanded += (int)$entry['size'];
+        if($expanded > 50 * 1024 * 1024){ $error = 'The expanded workbook is too large. Upload one class at a time.'; }
+    }
+    $zip->close();
+    return $error;
 }
 
 if(!function_exists('cbe_new_mark_id')){

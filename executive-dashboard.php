@@ -1183,7 +1183,7 @@ body.exdash-lock{overflow:hidden}
             <a href="viewstudents.php"><i class="fa fa-graduation-cap"></i> View Students</a>
             <a href="viewusers.php"><i class="fa fa-users"></i> View Teachers</a>
             <details class="exdash-nav-details">
-                <summary><i class="fa fa-briefcase"></i> More Tools <span class="exdash-nav-count">16</span> <i class="fa fa-chevron-down exdash-nav-details-arrow"></i></summary>
+                <summary><i class="fa fa-briefcase"></i> More Tools <span class="exdash-nav-count">17</span> <i class="fa fa-chevron-down exdash-nav-details-arrow"></i></summary>
                 <div class="exdash-nav-sub">
                     <span class="exdash-nav-sub-label">People &amp; Accounts</span>
                     <a href="user-management.php"><i class="fa fa-users"></i> User Management</a>
@@ -1202,6 +1202,7 @@ body.exdash-lock{overflow:hidden}
                     <a href="transport-management.php"><i class="fa fa-bus"></i> Transport Management</a>
                     <a href="transport-student-assignment.php"><i class="fa fa-map-marker"></i> Student Transport Assignment</a>
                     <span class="exdash-nav-sub-label">Communication</span>
+                    <a href="pta-admin.php"><i class="fa fa-users"></i> PTA Management</a>
                     <a href="online-voting-admin.php"><i class="fa fa-trophy"></i> Online Voting</a>
                     <a href="student-chat-monitor.php"><i class="fa fa-eye"></i> Student Chat Monitor</a>
                     <a href="student-chat-settings.php"><i class="fa fa-sliders"></i> Student Chat Control</a>

@@ -77,6 +77,8 @@ $_Selected_Mark=$_Mark[$k];
 	}else{
 		*/
 
+		require_once __DIR__.'/assessment-components-utils.php';
+		assessment_require_legacy_write($con, $_AssignmentId);
 		$_SQL_EXECUTE=mysqli_query($con,"INSERT INTO tblmark(markid,assignmentid,userid,testtype,mark,totalmark,datetimeentry,status,recordedby)
 		VALUES('$_MarkId','$_AssignmentId','$_Selected_User','Exam Score','$_Selected_Mark','$_TotalMark',NOW(),'active','$_Recordedby')");
 			if($_SQL_EXECUTE)

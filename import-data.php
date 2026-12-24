@@ -1,5 +1,19 @@
 <?php
 session_start();
+require_once 'check-login.php';
+require_once 'house-master-utils.php';
+require_once 'password-utils.php';
+require_once 'simplexlsx.class.php';
+
+header('Content-Type: application/json; charset=utf-8');
+function registrationReply($data) {
+    echo json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+if (!house_master_can_manage_module($con, 'student_teacher_registration') ||
+    empty($_SESSION['register_token']) || !hash_equals($_SESSION['register_token'], (string)($_POST['token'] ?? ''))) {
+    registrationReply(['error'=>'Please reopen the registration page and sign in again.']);
+}
 
 function normalizeExcelBirthday($value) {
     $value = trim((string)$value);
@@ -90,169 +104,109 @@ function valueByMap($row, $map, $headerKeys, $defaultIndex) {
     return isset($row[$defaultIndex]) ? trim((string)$row[$defaultIndex]) : '';
 }
 
-function insertRegisterData(
-    $_UserId, $_Firstname, $_Surname, $_Othernames, $_Gender, $_ResidenceType, $_Birthday, $_Age,
-    $_PostalAddress, $_HomeAddress, $_HomeTown, $_Religion, $_Relationship, $_BECEIndexNumber,
-    $_Nextofkin_fullname, $_Nextofkin_contact, $_Email, $_Mobile, $_Username,
-    $_UserPassword, $_AccessLevel, $_SystemType, $_Recipient
-) {
-    // Skip header row or invalid user id
-    $userIdCheck = canonicalHeader($_UserId);
-    $firstCheck = canonicalHeader($_Firstname);
-    $surnameCheck = canonicalHeader($_Surname);
-    if ($userIdCheck === '' || $userIdCheck === 'userid' || $firstCheck === 'firstname' || $surnameCheck === 'surname') {
-        return false;
-    }
-
-    include("dbstring.php"); // Make sure $con is defined here
-
-    // Check if user already exists
-    $sql = "SELECT * FROM tblsystemuser WHERE userid='" . mysqli_real_escape_string($con, $_UserId) . "'";
-    $result = mysqli_query($con, $sql);
-    $count = mysqli_num_rows($result);
-
-    if ($count > 0) {
-        echo "<div style='background-color:white;color:red;' align='center'>User Information already created for UserID: " . htmlspecialchars($_UserId, ENT_QUOTES, 'UTF-8') . "</div><br>";
-        return false;
-    } else {
-        $_UserPassword = md5($_UserPassword);
-
-        // Prepare insert query with proper escaping
-        $sqlInsert = "INSERT INTO tblsystemuser (
-            userid, firstname, surname, othernames, gender, residencetype, birthday, age,
-            postaladdress, homeaddress, hometown, religion, relationship, beceindexnumber,
-            nextofkin_fullname, nextofkin_contact, email, mobile,
-            registereddatetime, status, username, password, accesslevel,
-            systemtype, staffstatus, branchid
-        ) VALUES (
-            '" . mysqli_real_escape_string($con, $_UserId) . "',
-            '" . mysqli_real_escape_string($con, $_Firstname) . "',
-            '" . mysqli_real_escape_string($con, $_Surname) . "',
-            '" . mysqli_real_escape_string($con, $_Othernames) . "',
-            '" . mysqli_real_escape_string($con, $_Gender) . "',
-            '" . mysqli_real_escape_string($con, $_ResidenceType) . "',
-            '" . mysqli_real_escape_string($con, $_Birthday) . "',
-            '" . mysqli_real_escape_string($con, $_Age) . "',
-            '" . mysqli_real_escape_string($con, $_PostalAddress) . "',
-            '" . mysqli_real_escape_string($con, $_HomeAddress) . "',
-            '" . mysqli_real_escape_string($con, $_HomeTown) . "',
-            '" . mysqli_real_escape_string($con, $_Religion) . "',
-            '" . mysqli_real_escape_string($con, $_Relationship) . "',
-            '" . mysqli_real_escape_string($con, $_BECEIndexNumber) . "',
-            '" . mysqli_real_escape_string($con, $_Nextofkin_fullname) . "',
-            '" . mysqli_real_escape_string($con, $_Nextofkin_contact) . "',
-            '" . mysqli_real_escape_string($con, $_Email) . "',
-            '" . mysqli_real_escape_string($con, $_Mobile) . "',
-            NOW(),
-            'active',
-            '" . mysqli_real_escape_string($con, $_Username) . "',
-            '" . mysqli_real_escape_string($con, $_UserPassword) . "',
-            '" . mysqli_real_escape_string($con, $_AccessLevel) . "',
-            '" . mysqli_real_escape_string($con, $_SystemType) . "',
-            '" . mysqli_real_escape_string($con, $_Recipient) . "',
-            '" . mysqli_real_escape_string($con, $_SESSION['BRANCHID']) . "'
-        )";
-
-        $_SQL_EXECUTE = mysqli_query($con, $sqlInsert);
-
-        if ($_SQL_EXECUTE) {
-            return true;
-        } else {
-            $_Error = mysqli_error($con);
-            echo "<div style='background-color:white;color:red;' align='center'>User Information failed to save for UserID: " . htmlspecialchars($_UserId, ENT_QUOTES, 'UTF-8') . ", Error: " . htmlspecialchars($_Error, ENT_QUOTES, 'UTF-8') . "</div><br>";
-            return false;
-        }
-    }
+$file = $_FILES['file1'] ?? [];
+if (($file['error'] ?? -1) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name']) ||
+    strtolower(pathinfo($file['name'], PATHINFO_EXTENSION)) !== 'xlsx') {
+    registrationReply(['error'=>'Choose a completed .xlsx workbook and try again.']);
 }
-?>
+$offset = max(0, (int)($_POST['offset'] ?? 0));
+$xlsx = new SimpleXLSX($file['tmp_name']);
+if (!$xlsx->success()) { registrationReply(['error'=>'Unable to read this workbook. Save it as .xlsx and retry.']); }
+$rows = $xlsx->rows();
+if (!$rows) { registrationReply(['error'=>'The workbook is empty.']); }
+$headerMap = buildHeaderMap($rows[0]);
+$start = isset($headerMap['userid']) && (isset($headerMap['firstname']) || isset($headerMap['surname'])) ? 1 : 0;
+if (!$start) { $headerMap = []; }
+$total = count($rows)-$start;
+if (!$total || $offset >= $total) { registrationReply(['error'=>'No more registration rows found. Check your workbook.']); }
+$end = min($offset+20, $total);
+$summary = ['total'=>$total,'next'=>$end,'added'=>0,'existing'=>0,'failed'=>0,'blank'=>0,'issues'=>[]];
+$branch = (string)($_SESSION['BRANCHID'] ?? '');
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+try {
+    $check = $con->prepare('SELECT 1 FROM tblsystemuser WHERE userid=? LIMIT 1');
+    $insert = $con->prepare("INSERT INTO tblsystemuser
+        (userid,firstname,surname,othernames,gender,residencetype,birthday,age,
+        postaladdress,homeaddress,hometown,religion,relationship,BECEIndexNumber,
+        nextofkin_fullname,nextofkin_contact,email,mobile,username,password,accesslevel,
+        systemtype,staffstatus,branchid,verificationcode,registereddatetime,status,
+        filename,signature,uploadeddatetime,smsalert,action)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),'active','','',NOW(),0,'')");
+    for ($i=$offset+$start; $i<$end+$start; $i++) {
+        $field = $rows[$i];
+        if (!is_array($field) || !array_filter($field, static fn($v)=>trim((string)$v)!=='')) {
+            $summary['blank']++;
+            continue;
+        }
+        try {
+            $_UserId = valueByMap($field, $headerMap, array('userid', 'useridno', 'studentid'), 0);
+            $_Firstname = valueByMap($field, $headerMap, array('firstname', 'fname'), 1);
+            $_Surname = valueByMap($field, $headerMap, array('surname', 'lastname', 'lname'), 2);
+            $_Othernames = valueByMap($field, $headerMap, array('othernames', 'middlename'), 3);
+            $_Gender = normalizeGender(valueByMap($field, $headerMap, array('gender', 'sex'), 4));
+            $_ResidenceType = normalizeResidenceType(valueByMap($field, $headerMap, array('residencetype', 'residence', 'boardingstatus'), 5));
+            $_Birthday = normalizeExcelBirthday(valueByMap($field, $headerMap, array('birthday', 'dateofbirth', 'dob'), 6));
+            $_Age = valueByMap($field, $headerMap, array('age'), 7);
+            $_PostalAddress = valueByMap($field, $headerMap, array('postaladdress', 'postal'), 8);
+            $_HomeAddress = valueByMap($field, $headerMap, array('homeaddress', 'address'), 9);
+            $_HomeTown = valueByMap($field, $headerMap, array('hometown', 'town'), 10);
+            $_Religion = valueByMap($field, $headerMap, array('religion'), 11);
+            $_Relationship = valueByMap($field, $headerMap, array('relationship'), 12);
+            $_BECEIndexNumber = valueByMap($field, $headerMap, array('beceindexnumber', 'beceindexno', 'beceindex'), 13);
+            $_Nextofkin_fullname = valueByMap($field, $headerMap, array('nextofkinfullname', 'nextofkin', 'nextkinfullname'), 14);
+            $_Nextofkin_contact = valueByMap($field, $headerMap, array('nextofkincontact', 'nextkincontact'), 15);
+            $_Email = valueByMap($field, $headerMap, array('email', 'emailaddress'), 16);
+            $_Mobile = valueByMap($field, $headerMap, array('mobile', 'mobileno', 'phone', 'contact'), 17);
+            $_Username = valueByMap($field, $headerMap, array('username', 'username'), 18);
+            $_Password = valueByMap($field, $headerMap, array('password', 'passcode'), 19);
+            $_AccessLevel = "user";
+            $_SystemType = valueByMap($field, $headerMap, array('systemtype', 'usertype'), 20);
+            $_Recipient = valueByMap($field, $headerMap, array('staffstatus', 'recipient'), 21);
 
-<?php
-require_once 'simplexlsx.class.php';
-
-$counter = 0;
-$message = "";
-$headerMap = null;
-
-if (isset($_POST['submit_group_data'])) {
-    $file = $_FILES['file1']['tmp_name'] ?? '';
-    $fileName = $_FILES['file1']['name'] ?? '';
-    $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-
-    if ($ext !== 'xlsx') {
-        $message = "<div style='background-color:white;color:red;' align='center'>Invalid file format. Please upload a .xlsx file (not .xls).</div><br>";
-    } else {
-        $xlsx = new SimpleXLSX($file);
-        if (!$xlsx->success()) {
-            $parseError = htmlspecialchars($xlsx->error(), ENT_QUOTES, 'UTF-8');
-            $message = "<div style='background-color:white;color:red;' align='center'>Unable to read Excel file: $parseError</div><br>";
-        } else {
-            $rows = $xlsx->rows();
-            if (!is_array($rows)) {
-                $message = "<div style='background-color:white;color:red;' align='center'>Unable to read rows from uploaded Excel file.</div><br>";
-            } else {
-                foreach ($rows as $field) {
-                    if (!is_array($field) || count($field) === 0) {
-                        continue;
-                    }
-
-                    if ($headerMap === null) {
-                        $candidateMap = buildHeaderMap($field);
-                        if (isset($candidateMap['userid']) && (isset($candidateMap['firstname']) || isset($candidateMap['surname']))) {
-                            $headerMap = $candidateMap;
-                            continue;
-                        }
-                        $headerMap = array();
-                    }
-
-                    $_UserId = valueByMap($field, $headerMap, array('userid', 'useridno', 'studentid'), 0);
-                    $_Firstname = valueByMap($field, $headerMap, array('firstname', 'fname'), 1);
-                    $_Surname = valueByMap($field, $headerMap, array('surname', 'lastname', 'lname'), 2);
-                    $_Othernames = valueByMap($field, $headerMap, array('othernames', 'middlename'), 3);
-                    $_Gender = normalizeGender(valueByMap($field, $headerMap, array('gender', 'sex'), 4));
-                    $_ResidenceType = normalizeResidenceType(valueByMap($field, $headerMap, array('residencetype', 'residence', 'boardingstatus'), 5));
-                    $_Birthday = normalizeExcelBirthday(valueByMap($field, $headerMap, array('birthday', 'dateofbirth', 'dob'), 6));
-                    $_Age = valueByMap($field, $headerMap, array('age'), 7);
-                    $_PostalAddress = valueByMap($field, $headerMap, array('postaladdress', 'postal'), 8);
-                    $_HomeAddress = valueByMap($field, $headerMap, array('homeaddress', 'address'), 9);
-                    $_HomeTown = valueByMap($field, $headerMap, array('hometown', 'town'), 10);
-                    $_Religion = valueByMap($field, $headerMap, array('religion'), 11);
-                    $_Relationship = valueByMap($field, $headerMap, array('relationship'), 12);
-                    $_BECEIndexNumber = valueByMap($field, $headerMap, array('beceindexnumber', 'beceindexno', 'beceindex'), 13);
-                    $_Nextofkin_fullname = valueByMap($field, $headerMap, array('nextofkinfullname', 'nextofkin', 'nextkinfullname'), 14);
-                    $_Nextofkin_contact = valueByMap($field, $headerMap, array('nextofkincontact', 'nextkincontact'), 15);
-                    $_Email = valueByMap($field, $headerMap, array('email', 'emailaddress'), 16);
-                    $_Mobile = valueByMap($field, $headerMap, array('mobile', 'mobileno', 'phone', 'contact'), 17);
-                    $_Username = valueByMap($field, $headerMap, array('username', 'username'), 18);
-                    $_Password = valueByMap($field, $headerMap, array('password', 'passcode'), 19);
-                    $_AccessLevel = "user";
-                    $_SystemType = valueByMap($field, $headerMap, array('systemtype', 'usertype'), 20);
-                    $_Recipient = valueByMap($field, $headerMap, array('staffstatus', 'recipient'), 21);
-
-                    $success = insertRegisterData(
-                        $_UserId, $_Firstname, $_Surname, $_Othernames, $_Gender, $_ResidenceType, $_Birthday, $_Age,
-                        $_PostalAddress, $_HomeAddress, $_HomeTown, $_Religion, $_Relationship, $_BECEIndexNumber,
-                        $_Nextofkin_fullname, $_Nextofkin_contact, $_Email, $_Mobile, $_Username,
-                        $_Password, $_AccessLevel, $_SystemType, $_Recipient
-                    );
-
-                    if ($success) {
-                        $counter++;
-                    }
-                }
+            if ($_UserId === '') { throw new DomainException('Missing user ID'); }
+            $check->bind_param('s', $_UserId);
+            $check->execute();
+            $check->store_result();
+            $exists = $check->num_rows > 0;
+            $check->free_result();
+            if ($exists) { $summary['existing']++; continue; }
+            if (!in_array(strtolower($_SystemType), ['student','teacher'], true)) {
+                throw new DomainException('Expected Student or Teacher in systemtype');
             }
+            if ($_Username === '' || $_Password === '' || $_Firstname === '' || $_Surname === '') {
+                throw new DomainException('Missing name, username or password');
+            }
+            $birth = DateTimeImmutable::createFromFormat('!Y-m-d', $_Birthday);
+            $today = new DateTimeImmutable('today');
+            if (!$birth || $birth > $today || $birth->format('Y-m-d') !== $_Birthday) {
+                throw new DomainException('Invalid date of birth');
+            }
+            $_Age = $birth->diff($today)->y;
+            $verification = strtoupper(bin2hex(random_bytes(4)));
+            $hash = portal_password_hash($_Password);
+            $insert->bind_param(str_repeat('s',25),
+                $_UserId, $_Firstname, $_Surname, $_Othernames, $_Gender, $_ResidenceType, $_Birthday, $_Age,
+                $_PostalAddress, $_HomeAddress, $_HomeTown, $_Religion, $_Relationship, $_BECEIndexNumber,
+                $_Nextofkin_fullname, $_Nextofkin_contact, $_Email, $_Mobile, $_Username, $hash,
+                $_AccessLevel, $_SystemType, $_Recipient, $branch, $verification);
+            $insert->execute();
+            $summary['added']++;
+        } catch (DomainException | mysqli_sql_exception $error) {
+            if ($error instanceof mysqli_sql_exception) {
+                $reasons = [1062=>'Another account uses a unique value',1406=>'Value too long',
+                    1364=>'Missing required database field',1366=>'Invalid field format',
+                    1292=>'Invalid date or number',1265=>'Unsupported field value',1048=>'Required value missing'];
+                if (!isset($reasons[$error->getCode()])) { throw $error; }
+                $reason = $reasons[$error->getCode()].' (MySQL '.$error->getCode().')';
+                if (preg_match("/(?:column|field|key) '([a-zA-Z0-9_.]+)'/i", $error->getMessage(), $match)) {
+                    $reason .= ' - '.$match[1];
+                }
+            } else { $reason = $error->getMessage(); }
+            $summary['failed']++;
+            $summary['issues'][] = 'Excel row '.($i+1).' - '.$reason;
         }
     }
-
-    if ($message === "") {
-        if ($counter > 0) {
-            $message = "<div style='background-color:white;color:green;' align='center'>Register Data Successfully Uploaded. Total records inserted: $counter</div><br>";
-        } else {
-            $message = "<div style='background-color:white;color:red;' align='center'>Register Data Failed To Upload</div><br>";
-        }
-    }
+} catch (mysqli_sql_exception $error) {
+    registrationReply(['error'=>'Import interrupted (MySQL '.$error->getCode().'). Retry the same file. Saved accounts will be skipped.']);
 }
-?>
-
-<?php
-echo $message;
-?>
+registrationReply($summary);

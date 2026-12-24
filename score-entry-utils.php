@@ -103,7 +103,7 @@ function score_entry_term_registry_student_ids($con, $classId, $batchId, $assign
     $yearClauses = array();
     if($yearEsc !== ''){
         $yearEscSafe = mysqli_real_escape_string($con, $yearEsc);
-        $yearClauses[] = "(
+        $yearClauses[] = (int)$yearEsc >= 2027 ? semester_registry_resolved_year_sql('tr')."='$yearEscSafe'" : "(
             TRIM(COALESCE(tr.academicyear,'')) = '$yearEscSafe'
             OR DATE_FORMAT(tr.datetimeentry, '%Y') = '$yearEscSafe'
             OR ".semester_registry_resolved_year_sql("tr")." = '$yearEscSafe'

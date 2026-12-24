@@ -3,6 +3,7 @@ session_start();
 include("dbstring.php");
 include("check-login.php");
 include_once("semester-registry-utils.php");
+include_once("assessment-components-utils.php");
 include_once("class-teacher-utils.php");
 include_once("gradingsystem.php");
 include_once("company.php");
@@ -217,6 +218,7 @@ function sh_find_session_by_scope($sessions, $batchId, $termName, $classId = "",
     }
 
     foreach($sessions as $sessionKey => $session){
+        if($academicYear !== '' && trim((string)$session['academic_year']) !== $academicYear){ continue; }
         if(trim((string)$session["batchid"]) === $batchId && trim((string)$session["termname"]) === $termName){
             return $sessionKey;
         }
@@ -412,7 +414,7 @@ if($_StudentId !== ""){
         INNER JOIN tblsubject sub ON sub.subjectid=sc.subjectid
         LEFT JOIN tblclassentry ce ON ce.class_entryid=sa.classid
         LEFT JOIN tblbatch b ON b.batchid=sa.batchid
-        WHERE mk.userid='$_StudentIdSafe' AND mk.status='active'
+        WHERE mk.userid='$_StudentIdSafe' AND mk.status='active' AND YEAR(sa.datetimeentry) < 2027
         GROUP BY sa.batchid, b.batch, sa.termname, sa.classid, ce.class_name, sub.subjectid, sub.subject
         ORDER BY assignment_year ASC, sa.termname ASC, sub.subject ASC";
     $marksRes = mysqli_query($con, $marksSql);
@@ -423,7 +425,8 @@ if($_StudentId !== ""){
                 isset($row["batchid"]) ? $row["batchid"] : "",
                 isset($row["termname"]) ? $row["termname"] : "",
                 isset($row["class_entryid"]) ? $row["class_entryid"] : "",
-                isset($row["class_name"]) ? $row["class_name"] : ""
+                isset($row["class_name"]) ? $row["class_name"] : "",
+                $row['assignment_year']
             );
 
             if($sessionKey === ""){
@@ -483,7 +486,7 @@ if($_StudentId !== ""){
             MAX(CASE WHEN testtype='Exam Score' THEN 1 ELSE 0 END) AS has_exam_score,
             MAX(datetimeentry) AS last_updated
         FROM vw_student_results_history
-        WHERE userid='$_StudentIdSafe'
+        WHERE userid='$_StudentIdSafe' AND testtype IN ('Class Score','Exam Score')
         GROUP BY batchid, batch, semester, class_name, subjectid, subject
         ORDER BY batch, semester, subject";
     $historyResultsRes = @mysqli_query($con, $historyResultsSql);
@@ -660,6 +663,20 @@ if($_StudentId !== ""){
         $remarksQueryError = "Semester remarks could not be loaded for this student.";
     }
 
+    // Replace only new-period results. Historical transcript calculation is unchanged.
+    foreach($transcriptSessions as &$newSession){
+        if(assessment_scheme_for_period($newSession['academic_year'], $newSession['termname']) !== 'cbe'){ continue; }
+        $newSession['subjects'] = array();
+        foreach(cbe_student_scope_results($con, $_StudentId, $newSession['batchid'], $newSession['academic_year'], $newSession['termname'], $newSession['class_entryid']) as $subject){
+            $result = $subject['result'];
+            $newSession['subjects'][] = array_merge($result, array(
+                'subject' => $subject['subject'], 'subjectid' => $subject['subjectid'],
+                'class_total_mark' => 60, 'exam_total_mark' => 40,
+                'passed' => $result['complete'] && $result['total_score'] >= 35
+            ));
+        }
+    }
+    unset($newSession);
     $transcriptSessions = array_values($transcriptSessions);
     if(!empty($transcriptSessions)){
         usort($transcriptSessions, "sh_compare_sessions");
@@ -668,6 +685,7 @@ if($_StudentId !== ""){
     $overallTotalScore = 0;
     $overallSubjectCount = 0;
     $overallPassCount = 0;
+    $overallIncomplete = false;
     foreach($transcriptSessions as $sessionIndex => $sessionRow){
         if(!empty($sessionRow["subjects"])){
             usort($sessionRow["subjects"], "sh_compare_subjects");
@@ -676,8 +694,10 @@ if($_StudentId !== ""){
         $sessionSubjectCount = count($sessionRow["subjects"]);
         $sessionTotalScore = 0;
         $sessionPassCount = 0;
+        $sessionIncomplete = false;
 
         foreach($sessionRow["subjects"] as $subjectRow){
+            if(isset($subjectRow['complete']) && !$subjectRow['complete']){ $sessionIncomplete = true; }
             $sessionTotalScore += sh_number($subjectRow["total_score"]);
             if(!empty($subjectRow["passed"])){
                 $sessionPassCount++;
@@ -685,8 +705,10 @@ if($_StudentId !== ""){
         }
 
         $sessionAverage = ($sessionSubjectCount > 0) ? round($sessionTotalScore / $sessionSubjectCount, 2) : null;
+        if($sessionIncomplete){ $sessionAverage = null; $overallIncomplete = true; }
         $transcriptSessions[$sessionIndex]["subject_count"] = $sessionSubjectCount;
         $transcriptSessions[$sessionIndex]["session_average"] = $sessionAverage;
+        $transcriptSessions[$sessionIndex]['incomplete'] = $sessionIncomplete;
         $transcriptSessions[$sessionIndex]["pass_count"] = $sessionPassCount;
 
         $yearKey = trim((string)$sessionRow["academic_year"]);
@@ -714,6 +736,7 @@ if($_StudentId !== ""){
     $studentSummary["pass_count"] = $overallPassCount;
     $studentSummary["average_score"] = ($overallSubjectCount > 0) ? round($overallTotalScore / $overallSubjectCount, 2) : null;
     $studentSummary["pass_rate"] = ($overallSubjectCount > 0) ? round(($overallPassCount / $overallSubjectCount) * 100, 1) : null;
+    if($overallIncomplete){ $studentSummary['average_score'] = null; $studentSummary['pass_rate'] = null; }
     if(!empty($transcriptSessions)){
         $latestSession = $transcriptSessions[count($transcriptSessions) - 1];
         $studentSummary["latest_session"] = trim($latestSession["academic_year"]." ".sh_term_label($latestSession["termname"]));
@@ -869,7 +892,7 @@ $studentPhotoPath = sh_student_photo_path($selectedStudent);
             <div class="student-history-card__head">
                 <div>
                     <span class="student-history-kicker">Grading Scale</span>
-                    <h3>Transcript Legend</h3>
+                    <h3>Legacy Transcript Legend (before 2027)</h3>
                 </div>
             </div>
             <div class="student-transcript-scale">
@@ -883,6 +906,16 @@ $studentPhotoPath = sh_student_photo_path($selectedStudent);
                 <span>E8: 40-44</span>
                 <span>F9: 0-39</span>
             </div>
+            <?php if(isset($transcriptYears) && count(array_filter(array_keys($transcriptYears), function($year){ return (int)$year >= 2027; })) > 0){ ?>
+            <h3>2027 onward: 60% assessment + 40% examination</h3>
+            <div class="student-transcript-scale">
+                <span>A1: 80+ (4 points)</span><span>B2: 70–&lt;80 (3.5)</span>
+                <span>B3: 60–&lt;70 (3)</span><span>C4: 55–&lt;60 (2.5)</span>
+                <span>C5: 50–&lt;55 (2)</span><span>C6: 45–&lt;50 (1.5)</span>
+                <span>D7: 40–&lt;45 (1)</span><span>E8: 35–&lt;40 (0.5)</span><span>F9: below 35 (0)</span>
+            </div>
+            <p>All five components are required for a final grade. Averages are withheld while results are incomplete. Credit totals and cumulative GPA are not calculated until the school's credit rules are configured.</p>
+            <?php } ?>
         </section>
 
         <?php if($termRegistryError !== "" || $marksQueryError !== "" || $remarksQueryError !== ""){ ?>
@@ -930,7 +963,7 @@ $studentPhotoPath = sh_student_photo_path($selectedStudent);
                             </div>
                             <div class="student-transcript-session__chips">
                                 <span class="student-history-pill"><?php echo number_format((int)$session["subject_count"]); ?> subject(s)</span>
-                                <span class="student-history-chip"><?php echo $session["session_average"] !== null ? sh_esc(sh_format_score($session["session_average"]))." avg" : "No scores"; ?></span>
+                                <span class="student-history-chip"><?php echo $session["session_average"] !== null ? sh_esc(sh_format_score($session["session_average"]))." avg" : (!empty($session['incomplete']) ? 'Incomplete' : 'No scores'); ?></span>
                             </div>
                         </div>
 
@@ -949,10 +982,11 @@ $studentPhotoPath = sh_student_photo_path($selectedStudent);
                                 <thead>
                                     <tr>
                                         <th>Subject</th>
-                                        <th>Class Score</th>
-                                        <th>Exam Score</th>
+                                        <th><?php echo assessment_scheme_for_period($session['academic_year'], $session['termname']) === 'cbe' ? 'Continuous Assessment /60' : 'Class Score'; ?></th>
+                                        <th><?php echo assessment_scheme_for_period($session['academic_year'], $session['termname']) === 'cbe' ? 'Examination /40' : 'Exam Score'; ?></th>
                                         <th>Total Score</th>
                                         <th>Grade</th>
+                                        <?php if(assessment_scheme_for_period($session['academic_year'], $session['termname']) === 'cbe'){ ?><th>Grade Points</th><?php } ?>
                                         <th>Result</th>
                                     </tr>
                                 </thead>
@@ -964,9 +998,10 @@ $studentPhotoPath = sh_student_photo_path($selectedStudent);
                                         <td data-label="Exam Score"><?php echo sh_esc(sh_format_score($subjectRow["exam_score"])); ?></td>
                                         <td data-label="Total Score"><?php echo sh_esc(sh_format_score($subjectRow["total_score"])); ?></td>
                                         <td data-label="Grade"><span class="student-transcript-grade"><?php echo sh_esc($subjectRow["grade"]); ?></span></td>
+                                        <?php if(assessment_scheme_for_period($session['academic_year'], $session['termname']) === 'cbe'){ ?><td data-label="Grade Points"><?php echo sh_esc(sh_format_score($subjectRow['grade_points'])); ?></td><?php } ?>
                                         <td data-label="Result">
                                             <span class="student-transcript-result <?php echo !empty($subjectRow["passed"]) ? "is-pass" : "is-fail"; ?>">
-                                                <?php echo !empty($subjectRow["passed"]) ? "Pass" : "Fail"; ?>
+                                                <?php echo isset($subjectRow['complete']) && !$subjectRow['complete'] ? 'Incomplete' : (!empty($subjectRow["passed"]) ? "Pass" : "Fail"); ?>
                                             </span>
                                         </td>
                                     </tr>

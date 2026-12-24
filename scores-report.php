@@ -402,6 +402,8 @@ $_Selected_Mark=$_Mark[$k];
 	}else{
 		*/
 
+		require_once __DIR__.'/assessment-components-utils.php';
+		assessment_require_legacy_write($con, $_AssignmentId);
 		$_SQL_EXECUTE=mysqli_query($con,"INSERT INTO tblmark(markid,assignmentid,userid,testtype,mark,totalmark,datetimeentry,status,recordedby)
 		VALUES('$_MarkId','$_AssignmentId','$_Selected_User','Class Score','$_Selected_Mark','$_TotalMark',NOW(),'active','$_Recordedby')");
 			if($_SQL_EXECUTE)
@@ -471,6 +473,8 @@ if($row_auth=mysqli_fetch_array($_SQL_AUTH,MYSQLI_ASSOC))
     } else {
         $_NewMarkSafe = mysqli_real_escape_string($con, $_NewMark);
         $_RecordedbySafe = mysqli_real_escape_string($con, $_SESSION['USERID']);
+        require_once __DIR__.'/assessment-components-utils.php';
+        assessment_require_legacy_write($con, '', $_MarkId);
         $_SQL_EXECUTE=mysqli_query($con,"UPDATE tblmark SET mark='$_NewMarkSafe', datetimeentry=NOW(), recordedby='$_RecordedbySafe' WHERE markid='$_MarkIdSafe'");
         if($_SQL_EXECUTE){
             if (isset($_SESSION['SYSTEMTYPE']) && $_SESSION['SYSTEMTYPE'] === 'Teacher') {

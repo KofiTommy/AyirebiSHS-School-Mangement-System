@@ -199,6 +199,12 @@ include("dbstring.php");
 
 if(isset($_POST['save_all_mark']))
 {
+    $legacyAssignmentId = mysqli_real_escape_string($con, (string)$_AssignmentId);
+    $legacyScope = mysqli_fetch_assoc(mysqli_query($con, "SELECT YEAR(datetimeentry) AS year,termname FROM tblsubjectassignment WHERE assignmentid='$legacyAssignmentId' LIMIT 1"));
+    if(!$legacyScope || assessment_scheme_for_period($legacyScope['year'], $legacyScope['termname']) !== 'legacy'){
+        http_response_code(400);
+        exit('Use the five-component assessment upload for 2027 onward. No class score was saved.');
+    }
     $_AssignmentApprovalMeta = report_approval_assignment_scope_meta($con, $_AssignmentId);
     if($_AssignmentApprovalMeta && !empty($_AssignmentApprovalMeta['score_edit_locked'])){
         $_SESSION['Message'] = "<div style='color:red;padding:10px;background-color:white;'>".htmlspecialchars(report_approval_score_edit_locked_message(), ENT_QUOTES, 'UTF-8')."</div>";
@@ -638,7 +644,30 @@ if($rowst=mysqli_fetch_array($_SQL_USER_2,MYSQLI_ASSOC)){
 echo $rowst["firstname"]." ".$rowst["othernames"]." ".$rowst["surname"]." (".$rowst["userid"].")";
 }
 echo "</caption>";
-echo "<thead><th>SUBJECT</th><th>CLASS</th><th>SEM.</th><th>*</th><th>TYPE</th><th>MARK</th><th>POSITION</th></thead>";
+if(assessment_scheme_for_period($_Academic_Year, $_Term_ID) === 'cbe'){
+    echo '<thead><tr><th>Subject</th>';
+    foreach(cbe_assessment_components() as $type=>$component){
+        if($type === 'End-of-Term Examination'){ continue; }
+        echo '<th>'.htmlspecialchars($component['abbr'].' (raw)', ENT_QUOTES, 'UTF-8').'</th>';
+    }
+    echo '<th>CA /60</th><th>Exam /40</th><th>Total /100</th><th>GPA /4</th><th>Grade</th></tr></thead><tbody>';
+    $newSubjects = cbe_student_scope_results($con, $_User_ID, $_Batch_ID, $_Academic_Year, $_Term_ID, $_Class_ID);
+    foreach($newSubjects as $subject){
+        $result = $subject['result'];
+        echo '<tr><td>'.htmlspecialchars($subject['subject'], ENT_QUOTES, 'UTF-8').'</td>';
+        foreach(cbe_assessment_components() as $type => $component){
+            if($type === 'End-of-Term Examination'){ continue; }
+            echo '<td>'.htmlspecialchars(isset($result['raw_scores'][$type]) ? $result['raw_scores'][$type].' / '.$result['raw_maxima'][$type] : 'Pending', ENT_QUOTES, 'UTF-8').'</td>';
+        }
+        echo '<td>'.($result['class_score'] === null ? 'Pending' : (string)$result['class_score']).'</td>';
+        echo '<td>'.($result['exam_score'] === null ? 'Pending' : (string)$result['exam_score']).'</td>';
+        echo '<td>'.htmlspecialchars($result['complete'] ? (string)$result['total_score'] : 'Incomplete', ENT_QUOTES, 'UTF-8').'</td>';
+        echo '<td>'.($result['grade_points'] === null ? '-' : number_format($result['grade_points'],1)).'</td>';
+        echo '<td>'.htmlspecialchars($result['grade'], ENT_QUOTES, 'UTF-8').'</td></tr>';
+    }
+    if(!$newSubjects){ echo '<tr><td colspan="10">No registered subjects or assessment scores were found for this period.</td></tr>'; }
+}else{
+echo "<thead><th>SUBJECT</th><th>CLASS</th><th>SEM.</th><th>*</th><th>TYPE</th><th>MARK</th><th>".(assessment_scheme_for_period($_Academic_Year, $_Term_ID) === 'cbe' ? 'GRADE' : 'POSITION')."</th></thead>";
 echo "<tbody>";
 while($row_us=mysqli_fetch_array($_SQL_USER,MYSQLI_ASSOC))
 {
@@ -769,7 +798,12 @@ if(mysqli_num_rows($_SQL_EXECUTE)==0){
 	echo "TOTAL:";
 	echo "</td>";
 	echo "<td align='center'>";
-	echo $_TotalMark;
+    if(assessment_scheme_for_period($_Academic_Year, $k) === 'cbe'){
+        $previewResult = cbe_fetch_assignment_result($con, $_getAssignment_Id, $row_us['userid']);
+        echo $previewResult['complete'] ? htmlspecialchars((string)$previewResult['total_score'], ENT_QUOTES, 'UTF-8') : 'Incomplete';
+    }else{
+        echo $_TotalMark;
+    }
 	echo "</td>";
 
 	echo "<td align='center' width='5%'>";
@@ -777,8 +811,12 @@ if(mysqli_num_rows($_SQL_EXECUTE)==0){
 	
 	 @$_Final_Position=0;
 
-	$_position_obj_1->setPosition($_getAssignment_Id,$_TotalMark);
-	$_Final_Position= $_position_obj_1->getPosition();
+    if(assessment_scheme_for_period($_Academic_Year, $k) === 'cbe'){
+        $_Final_Position = $previewResult['grade'];
+    }else{
+        $_position_obj_1->setPosition($_getAssignment_Id,$_TotalMark);
+        $_Final_Position= $_position_obj_1->getPosition();
+    }
 	echo $_Final_Position;
 	echo "</td>";
 
@@ -786,6 +824,7 @@ if(mysqli_num_rows($_SQL_EXECUTE)==0){
 	}
 	}
 	}
+}
 }
 }
 }

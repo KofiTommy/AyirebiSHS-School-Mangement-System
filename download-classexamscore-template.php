@@ -171,6 +171,8 @@ if (isset($_POST['download_score_template']) && is_array($_Mark)) {
             if ($row_u_2 = mysqli_fetch_array($_SQL_EXECUTE_USER_2, MYSQLI_ASSOC)) {
                 $_UserFullname = $row_u_2['firstname'] . " " . $row_u_2['othernames'] . " " . $row_u_2['surname'] . " (" . $row_u_2['userid'] . ")";
             }
+            require_once __DIR__.'/assessment-components-utils.php';
+            assessment_require_legacy_write($con, $_AssignmentId);
             $_SQL_EXECUTE = mysqli_query($con, "INSERT INTO tblmark(markid, assignmentid, userid, testtype, mark, totalmark, datetimeentry, status, recordedby)
                 VALUES('$_MarkId', '$_AssignmentId', '$_Selected_User', 'Class Score', '$_Selected_Mark', '$_TotalMark', NOW(), 'active', '$_Recordedby')");
             if ($_SQL_EXECUTE) {

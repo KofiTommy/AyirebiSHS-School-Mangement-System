@@ -618,11 +618,35 @@ $engagementRecent = engagement_get_recent_activity($con, $teacherId, 5);
     </div><?php }else{ ?><div class="teacher-action-centre__clear"><span><i class="fa fa-check-circle"></i></span><div><strong>Everything important is clear for now.</strong><p>Attendance, messages, permissions, and score-entry reminders will appear here as soon as they need action.</p></div></div><?php } ?>
 </section>
 
+<?php
+// PTA awareness: surface the check-in desk when this teacher is assigned
+// to a class in an open or upcoming PTA event.
+include_once("pta-utils.php");
+ensure_pta_tables($con);
+$teacherPtaEvent = null;
+$teacherPtaClasses = array();
+$__ptaRes = mysqli_query($con, "SELECT e.eventid, e.eventname, e.eventdate, e.status
+    FROM tblptaassignment a
+    INNER JOIN tblptaevent e ON e.eventid=a.eventid
+    WHERE a.teacherid='".mysqli_real_escape_string($con, (string)$_SESSION['USERID'])."' AND a.status='active' AND e.status IN ('open','upcoming')
+    GROUP BY e.eventid, e.eventname, e.eventdate, e.status
+    ORDER BY e.datetimeentry DESC LIMIT 1");
+if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
+    $teacherPtaEvent = $__ptaRow;
+    $teacherPtaClasses = pta_teacher_classes($con, $__ptaRow['eventid'], (string)$_SESSION['USERID']);
+}
+?>
 <section class="teacher-section">
     <div class="teacher-section__heading">
         <div><span class="teacher-section__eyebrow">Teacher Tools</span><h2>Open today's tools</h2></div>
     </div>
     <div class="teacher-quick-grid">
+        <?php if($teacherPtaEvent !== null){
+            $teacherPtaClassNames = array();
+            foreach($teacherPtaClasses as $teacherPtaClass){ $teacherPtaClassNames[] = (string)$teacherPtaClass['classname']; }
+        ?>
+        <a class="teacher-action-card" href="pta-teacher.php"><span class="teacher-action-card__icon"><i class="fa fa-users"></i></span><h3>PTA Check-In <span class="teacher-action-card__badge"><?php echo td_esc(strtoupper((string)$teacherPtaEvent['status'])); ?></span></h3><p><?php echo td_esc((string)$teacherPtaEvent['eventname']); ?> &middot; <?php echo (int)count($teacherPtaClasses); ?> class<?php echo count($teacherPtaClasses) === 1 ? '' : 'es'; ?> assigned to you (<?php echo td_esc(implode(', ', $teacherPtaClassNames)); ?>). Parents report to you &mdash; mark them present and record their payments.</p></a>
+        <?php } ?>
         <?php if($teacherCanTakeAttendance){ ?>
         <a class="teacher-action-card" href="teacher-welfare-report.php"><span class="teacher-action-card__icon"><i class="fa fa-heart"></i></span><h3>Report Welfare Concern</h3><p>Send a student welfare, discipline, safety, health, or attendance concern to Administration.</p></a>
         <a class="teacher-action-card" href="student-permission-review.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><h3>Student Permission Requests</h3><p>Review and decide requests from students in your assigned class.</p></a>

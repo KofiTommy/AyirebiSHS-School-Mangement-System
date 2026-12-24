@@ -127,6 +127,8 @@ $_Selected_Mark=$_Mark[$k];
 	}else{
 		*/
 
+		require_once __DIR__.'/assessment-components-utils.php';
+		assessment_require_legacy_write($con, $_AssignmentId);
 		$_SQL_EXECUTE=mysqli_query($con,"INSERT INTO tblmark(markid,assignmentid,userid,testtype,mark,totalmark,datetimeentry,status,recordedby)
 		VALUES('$_MarkId','$_AssignmentId','$_Selected_User','Class Score','$_Selected_Mark','$_TotalMark',NOW(),'active','$_Recordedby')");
 			if($_SQL_EXECUTE)
@@ -158,6 +160,8 @@ if(isset($_POST['update_mark'])){
         $_SESSION['Message'] = "<div style='color:red'>Enter a score from 0 to ".score_report_safe($_EditableMarkRow['totalmark']).".</div>";
     }else{
         $_NewMarkSafe = mysqli_real_escape_string($con, $_EditMarkValue);
+        require_once __DIR__.'/assessment-components-utils.php';
+        assessment_require_legacy_write($con, '', $_EditMarkIdPost);
         $_UpdateMark = mysqli_query($con, "UPDATE tblmark SET mark='$_NewMarkSafe' WHERE markid='$_EditMarkIdSafe'");
         $_SESSION['Message'] = $_UpdateMark
             ? "<div style='color:green'>Score updated successfully.</div>"

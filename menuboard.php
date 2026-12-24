@@ -236,6 +236,10 @@ if(($_SESSION['ACCESSLEVEL']=="administrator" && $_SESSION['SYSTEMTYPE']=="norma
   echo "<a href='user-management.php'><i class='fa fa-users'> User Management </i></a><br/>";
   echo "<a href='user-visit-history.php'><i class='fa fa-clock-o'> User Visit History </i></a><br/>";
   echo "<a href='admin-password-reset.php'><i class='fa fa-key'> Admin Password Reset </i></a><br/>";
+  echo "<a href='pta-admin.php'><i class='fa fa-users'> PTA Management </i></a><br/>";
+}
+if(($_SESSION['ACCESSLEVEL']=="user" && in_array($_SESSION['SYSTEMTYPE'], array('Headmaster','Bursar','AssistantHeadAdministration')))){
+  echo "<a href='pta-admin.php'><i class='fa fa-users'> PTA Management </i></a><br/>";
 }
 ?>
 <?php
@@ -257,6 +261,18 @@ if($_SESSION['ACCESSLEVEL']=="user" && $_SESSION['SYSTEMTYPE']=="Teacher"){
 <?php menuboard_section_start('My Classes', 'fa-users', true); ?>
 <a href="view-teacher-subject.php"><i class="fa fa-search"></i> View Subject(s) Assigned</a>
 <a href="teacher-course-registration.php"><i class="fa fa-list-alt"></i> Course Registration</a>
+<?php
+// PTA Check-In appears only while the teacher has an assignment in an
+// open or upcoming PTA event. Once the admin closes the event, it's gone.
+$ptaShowTeacherLink = false;
+if(isset($_SESSION['USERID']) && $_SESSION['USERID'] !== ''){
+    $ptaMenuRes = mysqli_query($con, "SELECT a.assignmentid FROM tblptaassignment a INNER JOIN tblptaevent e ON e.eventid=a.eventid WHERE a.teacherid='".mysqli_real_escape_string($con, (string)$_SESSION['USERID'])."' AND a.status='active' AND e.status IN ('open','upcoming') LIMIT 1");
+    $ptaShowTeacherLink = $ptaMenuRes && mysqli_num_rows($ptaMenuRes) > 0;
+}
+if($ptaShowTeacherLink){
+    echo "<a href='pta-teacher.php'><i class='fa fa-users'> PTA Check-In </i></a><br/>";
+}
+?>
 <?php if($_ShowTeacherAttendanceLinks){ ?>
 <a href="student-attendance.php"><i class="fa fa-check-square-o"></i> Student Attendance</a>
 <a href="student-attendance-report.php"><i class="fa fa-bar-chart"></i> Attendance Summary</a>
