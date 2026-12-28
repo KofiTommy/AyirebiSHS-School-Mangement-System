@@ -137,7 +137,8 @@ include("links.php");
 				
 				while($row=mysqli_fetch_array($_SQL_EXECUTE,MYSQLI_ASSOC)){
 				echo "<tr>";
-				echo "<td align='center'><a title='View $row[firstname] ($row[userid])' href='user-profile.php?view_user=$row[userid]'<i class='fa fa-book' style='color:blue'></i></a></td>";
+				$teacherKey = urlencode($row['userid']);
+				echo "<td align='center'><a title='View profile' href='user-profile.php?view_user=$teacherKey'><i class='fa fa-book' style='color:blue'></i></a> <a title='Performance report' href='teacher-performance.php?teacher=$teacherKey'><i class='fa fa-bar-chart'></i></a></td>";
 				echo "<td align='center'><a title='Delete $row[firstname] ($row[userid])' onclick=\"javascript:return confirm('Do you want to delete?');\" href='viewusers.php?delete_user=$row[userid]'<i class='fa fa-times' style='color:red'></i></a></td>";
 				echo "<td align='center'><a title='Edit $row[firstname] ($row[userid])' href='viewusers.php?edit_user=$row[userid]'<i class='fa fa-edit' style='color:green'></i></a></td>";
 				echo "<td>";

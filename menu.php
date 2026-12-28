@@ -78,236 +78,126 @@ if(isset($_SESSION['ACCESSLEVEL']) && $_SESSION['ACCESSLEVEL'] === "administrato
 <html>
 
 <style>
-
-button{
-	background-color: transparent;
-	border:0px solid gray;
-	padding: 10px;
-	cursor: pointer;
-    font-size: 10px;
-    font-family: sans-serif;
-
+.top-actions.school-menu {
+    --menu-base: #104d50;
+    --menu-highlight: #1b6466;
+    --menu-line: rgba(255,255,255,.25);
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    width:100%;
+    padding:8px 12px;
+    background:var(--menu-base);
+    color:white;
 }
-.top-action-link,
-.dropbtnNew {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 10px 14px;
-    border: 1px solid #d6dde6;
-    border-radius: 8px;
-    background-color: #ffffff;
-    color: #222;
-    font-size: 14px;
-    line-height: 1.2;
-    text-decoration: none;
-    cursor: pointer;
-    touch-action: manipulation;
-    box-sizing: border-box;
-    white-space: nowrap;
+.header, .top-actions.school-menu {
+    position:relative;
+    z-index:999980;
+    overflow:visible !important;
 }
-
-.top-action-link:hover,
-.dropbtnNew:hover,
-.dropbtnNew:focus,
-.dropdownNew.is-open .dropbtnNew {
-    background-color: #f5f7fa;
+.header:has(> .school-menu) {
+    margin-inline:0;
+    background:#104d50;
 }
-
-.top-action-link i,
-.dropbtnNew i {
-    font-size: 16px;
+.school-menu, .school-menu * { box-sizing:border-box; }
+.school-menu .dropdownNew {
+    position:relative;
+    display:flex;
+    align-items:stretch;
+    flex:0 0 auto;
+    z-index:999990;
 }
-
-.logout-link i {
-    color: red;
+.top-actions.school-menu .top-action-link,
+.top-actions.school-menu .dropbtnNew,
+.school-menu #account-actions-menu a,
+.school-menu #account-actions-menu button {
+    color:#fff !important;
+    background:transparent !important;
+    text-decoration:none;
+    border:0;
+    box-shadow:none;
+    border-radius:8px;
+    font:600 14px/1.35 system-ui,sans-serif;
+    cursor:pointer;
 }
-
-.top-action-indicator{
-    cursor: default;
-    background: linear-gradient(135deg, #edf7ff, #f7fbff);
-    border-color: #c8dced;
-    color: #163a5c;
-    font-weight: 700;
+.top-actions.school-menu .top-action-link,
+.top-actions.school-menu .dropbtnNew {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-height:44px;
+    padding:9px 13px;
+    border:1px solid var(--menu-line);
+    touch-action:manipulation;
+    text-align:center;
 }
-
-.top-action-indicator i{
-    color: #0b63ce;
+.top-actions.school-menu .top-action-indicator {cursor:default}
+.school-menu .dropbtnNew {width:100%;appearance:none}
+.top-actions.school-menu i, .top-actions.school-menu small,
+.school-menu #account-actions-menu button * {color:inherit !important}
+.school-menu i {font-size:16px}
+.school-menu #account-actions-menu {
+    display:none;
+    position:absolute;
+    top:100%;
+    right:0;
+    width:min(300px,90vw);
+    max-height:calc(100vh - 88px);
+    max-height:calc(100dvh - 88px);
+    overflow:auto;
+    z-index:999999;
+    padding:7px;
+    border:1px solid var(--menu-line);
+    border-radius:12px;
+    background:var(--menu-base) !important;
+    box-shadow:0 16px 35px rgba(9,33,40,.26);
 }
-
-.top-action-indicator small{
-    color: #607b95;
-    font-size: 11px;
-    font-weight: 700;
+.school-menu #account-actions-menu a {
+    display:block;
+    padding:0;
 }
-
-.dropdownNew {
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    flex: 0 0 auto;
-    z-index: 999990;
+.school-menu #account-actions-menu button {
+    width:100%;
+    min-height:44px;
+    padding:10px 12px;
+    text-align:left;
+    font-size:13px;
+    pointer-events:none;
+    white-space:normal;
+    overflow-wrap:anywhere;
 }
-
-.header,
-.top-actions {
-    position: relative;
-    z-index: 999980;
-    overflow: visible !important;
+.school-menu #account-actions-menu i {width:22px;text-align:center;margin-right:4px}
+.top-actions.school-menu a.top-action-link:hover,
+.top-actions.school-menu .dropdownNew:is(:hover,.is-open) .dropbtnNew,
+.school-menu #account-actions-menu a:hover {
+    background:var(--menu-highlight) !important;
 }
-
-.dropdownNew .dropbtnNew {
-    width: 100%;
-    appearance: none;
-    -webkit-appearance: none;
-    min-height: 44px;
-}
-
-.dropdownNew-content {
-    display: none;
-    position: absolute;
-    top: 100%;
-    background-color: #f9f9f9;
-    min-width: 220px;
-    max-width: min(90vw, 320px);
-    border: 1px solid #d6dde6;
-    border-radius: 10px;
-    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.3);
-    right: 0;
-    z-index: 999999;
-    padding-top: 6px;
-    overflow: visible;
-
-}
-
-.dropdownNew-content a {
-    color: black;
-    padding: 0;
-    text-decoration: none;
-    display: block;
-
-}
-
-.dropdownNew-content a:hover {
-    background-color: #f1f5f9;
-}
-
-.dropdownNew-content button {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 12px;
-    font-size: 13px;
-    text-align: left;
-    pointer-events: none;
-}
-
-.dropdownNew.is-open .dropdownNew-content {
-    display: block;
-}
-
+.school-menu :is(a,button):focus-visible {outline:2px solid white;outline-offset:-3px}
+.school-menu .dropdownNew.is-open #account-actions-menu {display:block}
 @media (hover:hover) {
-    .dropdownNew:hover .dropdownNew-content {
-        display: block;
-    }
-
-    .dropdownNew:hover .dropbtnNew {
-        background-color: #f5f7fa;
-    }
+    .school-menu .dropdownNew:hover #account-actions-menu {display:block}
 }
-</style>
-<style type="text/css">
-.top-actions {
-  width: 100%;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 @media (max-width:820px) {
-  .top-actions {
-    justify-content: flex-start;
-    position: relative;
-    z-index: 999980;
-  }
-
-  .top-action-link,
-  .dropbtnNew,
-  .dropdownNew {
-    flex: 1 1 auto;
-  }
-
-  .dropdownNew-content {
-    left: 0;
-    right: 0;
-    min-width: 100%;
-    max-width: none;
-  }
-
-  .dropdownNew.is-open .dropdownNew-content {
-    position: fixed;
-    top: 72px;
-    left: 8px;
-    right: 8px;
-    width: auto;
-    min-width: 0;
-    max-width: none;
-    max-height: calc(100vh - 88px);
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    z-index: 2147483000;
-    padding: 10px;
-    border: 1px solid rgba(125, 211, 252, 0.7);
-    border-radius: 18px;
-    background:
-      radial-gradient(circle at top right, rgba(45, 212, 191, 0.20), transparent 36%),
-      radial-gradient(circle at bottom left, rgba(96, 165, 250, 0.16), transparent 42%),
-      linear-gradient(145deg, #ffffff 0%, #f0f9ff 100%);
-    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255,255,255,0.92);
-  }
-
-  .dropdownNew-content a,
-  .dropdownNew-content button {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .dropdownNew-content a {
-    margin: 2px 0;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .dropdownNew-content a:hover {
-    background: rgba(255,255,255,0.7);
-  }
-
-  .dropdownNew-content a:nth-of-type(3n + 1) button {
-    background: rgba(224, 242, 254, 0.72);
-    border-left: 3px solid #38bdf8;
-  }
-
-  .dropdownNew-content a:nth-of-type(3n + 2) button {
-    background: rgba(209, 250, 229, 0.62);
-    border-left: 3px solid #34d399;
-  }
-
-  .dropdownNew-content a:nth-of-type(3n) button {
-    background: rgba(254, 243, 199, 0.58);
-    border-left: 3px solid #fbbf24;
-  }
+    .top-actions.school-menu {justify-content:flex-start;padding:8px}
+    .school-menu .top-action-link, .school-menu .dropdownNew {flex:1 1 auto}
+    .school-menu .dropdownNew.is-open #account-actions-menu {
+        position:fixed;
+        top:72px;
+        left:8px;
+        right:8px;
+        width:auto;
+        max-width:none;
+        min-width:0;
+        z-index:2147483000;
+    }
 }
 </style>
 </head>
 <body>
-	<div style="padding:2px;" align="right" class="top-actions">
+	<div class="top-actions school-menu">
 
     <a class="top-action-link" href="<?php echo $_HomeLink; ?>" title="Click To Home Page">
       <i class="fa fa-home"></i> Home

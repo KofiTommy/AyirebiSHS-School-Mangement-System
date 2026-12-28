@@ -44,7 +44,7 @@ include("validation/header.php");
     <link rel="stylesheet" type="text/css" href="css/font-awesome-4.7.0/css/font-awesome.min.css">
 <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-</head>
+<link rel="stylesheet" href="css/school-palette.css?v=20261228-3"></head>
 <body>
 <div class="container">
 <div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">

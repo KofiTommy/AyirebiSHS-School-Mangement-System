@@ -1284,6 +1284,12 @@ if(isset($_POST["delete_upload"]) && isset($_POST["delete_uploadid"])){
         if($okDelete && !mysqli_query($con, "DELETE FROM tblwaecwithheld WHERE uploadid='$deleteUploadIdEsc'")){
             $okDelete = false;
         }
+        foreach (['tblwaecmap_candidate','tblwaecmap_teacher'] as $mapTable) {
+            $exists = mysqli_query($con, "SHOW TABLES LIKE '$mapTable'");
+            if (!$exists || (mysqli_num_rows($exists) && !mysqli_query($con,"DELETE FROM $mapTable WHERE uploadid='$deleteUploadIdEsc'"))) {
+                $okDelete = false;
+            }
+        }
         if($okDelete && !mysqli_query($con, "DELETE FROM tblwaecupload WHERE uploadid='$deleteUploadIdEsc'")){
             $okDelete = false;
         }
@@ -2886,9 +2892,10 @@ if($uploads){
 }
 ?>
 <main class="waec-wrap">
-    <header class="waec-hero">
+    <header class="waec-hero" style="flex-wrap:wrap">
         <div><span class="waec-eyebrow">Examinations / WAEC</span>
         <h1>WAEC Results Analysis</h1></div>
+        <a class="waec-compare-link" href="waec-teacher-mapping.php?uploadid=<?=urlencode($currentUploadId)?>"><i class="fa fa-users" aria-hidden="true"></i><span class="waec-compare-copy"><strong>Subject allocation</strong><small>Assign teachers by year and print results</small></span></a>
         <a class="waec-compare-link" href="waec-comparison.php"><i class="fa fa-bar-chart" aria-hidden="true"></i><span class="waec-compare-copy"><strong>Compare batches</strong><small>Compare results across exam years</small></span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
     </header>
     <?php if($message !== ''){ ?><div class="waec-feedback" role="status"><?php echo $message; ?></div><?php } ?>

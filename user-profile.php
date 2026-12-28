@@ -153,7 +153,9 @@ include("links.php");
         </div>
         <div class="user-profile-hero__actions">
             <button type="button" class="user-profile-link" onclick="window.history.back();"><i class="fa fa-arrow-left"></i> Back</button>
-            <?php if($profileIsStudent){ ?>
+            <?php if($profileIsTeacher){ ?>
+            <a href="teacher-performance.php?teacher=<?php echo urlencode($viewUserId); ?>" class="user-profile-link user-profile-link--primary"><i class="fa fa-bar-chart"></i> Performance Report</a>
+            <?php } elseif($profileIsStudent){ ?>
             <a href="student-history.php?userid=<?php echo urlencode($viewUserId); ?>" class="user-profile-link"><i class="fa fa-history"></i> Transcript</a>
             <?php } ?>
             <?php if($canEditProfile){ ?>

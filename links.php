@@ -432,7 +432,8 @@ body:not(.landing-page)::after{
 <title>XSCHOOL V<?php echo date("Y");?></title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<meta name="theme-color" content="#0b63ce">
+<meta name="theme-color" content="#081d36">
+<?php require_once __DIR__.'/school-palette.php'; ?>
 <link rel="icon" type="image/png" href="<?php echo htmlspecialchars($__faviconHref, ENT_QUOTES, "UTF-8"); ?>">
 <link rel="shortcut icon" href="<?php echo htmlspecialchars($__faviconHref, ENT_QUOTES, "UTF-8"); ?>">
 <link rel="apple-touch-icon" href="<?php echo htmlspecialchars($__faviconHref, ENT_QUOTES, "UTF-8"); ?>">

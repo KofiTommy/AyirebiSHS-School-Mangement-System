@@ -5,6 +5,7 @@ if(!defined('COLOUR_MODES_HEAD_SENT')){
     define('COLOUR_MODES_HEAD_SENT', true);
 ?>
 <link rel="stylesheet" type="text/css" href="css/colour-modes.css">
+<?php require_once __DIR__.'/school-palette.php'; ?>
 <script>
 (function () {
     try {

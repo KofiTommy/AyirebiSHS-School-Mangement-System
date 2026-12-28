@@ -110,7 +110,7 @@
                 }
             }
         </style>
-    </head>
+    <link rel="stylesheet" href="css/school-palette.css?v=20261228-3"></head>
     <body>
         <nav class="navigation">
             <a href="https://hpanel.hostinger.com" rel="nofollow" target="_blank">

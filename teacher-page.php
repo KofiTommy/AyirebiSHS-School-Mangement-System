@@ -776,6 +776,7 @@ if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
     <section class="teacher-panel teacher-panel--wide">
         <div class="teacher-panel__header">
             <div><span class="teacher-panel__eyebrow">Subject Performance</span><h2>How your subjects are performing</h2></div>
+            <a class="teacher-panel__link" href="teacher-performance.php">My Performance Report</a>
             <a class="teacher-panel__link" href="scores-report.php">Open Scores Report</a>
         </div>
         <form method="get" action="teacher-page.php" class="teacher-performance-toolbar">

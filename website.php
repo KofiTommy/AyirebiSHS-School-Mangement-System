@@ -22,8 +22,8 @@ ob_start();
   <link rel="stylesheet" href="school-site.css?v=5">
   <link rel="stylesheet" href="css/ayisec-shared-palette.css">
   <link rel="stylesheet" href="css/font-awesome-4.7.0/css/font-awesome.min.css">
-</head>
-<body>
+<link rel="stylesheet" href="css/school-palette.css?v=20261228-3"></head>
+<body data-public-site>
   <div class="topbar"><div class="shell topbar-inner"><span>Eastern Region, Ghana</span><span class="top-links"><a href="#contact">Contact us</a><a href="https://wa.me/233245065954?text=Hello%2C%20I%20need%20help%20with%20Ayirebi%20Senior%20High%20School." target="_blank" rel="noopener noreferrer">Need help?</a><a href="#admissions">Admissions</a></span></div></div>
   <header class="header" id="home"><div class="shell nav-wrap">
     <a class="brand" href="#home" aria-label="Ayirebi Senior High School home"><span class="crest"><img src="logo/logo-transparent.png" alt="Ayirebi Senior High School logo"></span><span><strong>Ayirebi</strong><small>Senior High School</small></span></a>

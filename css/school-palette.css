@@ -1,0 +1,166 @@
+/* School-wide screen colours. Print styles and document templates stay independent. */
+@media screen {
+    :root {
+        --school-navy: #081d36;
+        --school-teal: #0e5960;
+        --school-gold: #e7b54e;
+        --school-page: #f4f7fa;
+        --school-paper: #fff;
+        --school-text: #1e293b;
+        --school-muted: #53667a;
+        --school-line: #d7e2ea;
+        --school-soft: #e9f3f4;
+        --school-link: var(--school-teal);
+        --school-glass: rgb(255 255 255 / 83%);
+        --school-hover: rgb(14 89 96 / 11%);
+        --school-banner: rgb(8 29 54 / 82%);
+        --school-shadow: 0 8px 24px rgb(8 29 54 / 7%);
+    }
+    html[data-admin-theme="dark"] {
+        --school-page: #09172a;
+        --school-paper: #142941;
+        --school-text: #f4f7fa;
+        --school-muted: #bfd0e1;
+        --school-line: #34506b;
+        --school-soft: #1b394b;
+        --school-link: #92dfdb;
+        --school-glass: rgb(14 33 53 / 88%);
+        --school-hover: rgb(146 223 219 / 14%);
+    }
+
+    /* Layered important declarations take precedence over legacy page-specific
+       colours, including inline stylesheets, without changing component sizes. */
+    @layer school {
+        body:not(.landing-page) {
+            background: var(--school-page) !important;
+            color: var(--school-text);
+            accent-color: var(--school-teal);
+        }
+        .exdash-sidebar, .exdeck-panel {
+            background: var(--school-navy) !important;
+        }
+        /* Keep blur off the menu's ancestors so the phone dropdown stays
+           positioned relative to the viewport. */
+        .header:has(> .school-menu), .school-menu, .footer:has(> .col-25-middle),
+        .exdeck-foot {
+            background: transparent !important;
+            border-color: var(--school-line) !important;
+            box-shadow: none !important;
+        }
+        .school-menu {
+            --menu-line: var(--school-line) !important;
+            --menu-highlight: var(--school-hover) !important;
+        }
+        .school-menu .top-action-link, .school-menu .dropbtnNew,
+        .school-menu #account-actions-menu :is(a,button),
+        .footer:has(> .col-25-middle) p {
+            color: var(--school-text) !important;
+        }
+        .school-menu :is(a,button):focus-visible { outline-color: var(--school-link) !important; }
+        .school-menu #account-actions-menu, .exdash-user-menu, .exdash-topbar {
+            background: var(--school-glass) !important;
+            border-color: var(--school-line) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(120%);
+            backdrop-filter: blur(18px) saturate(120%);
+        }
+        .exdash-user-menu-head { background: var(--school-banner) !important; }
+        @media (prefers-reduced-transparency: reduce) {
+            :root, html[data-admin-theme="dark"] {
+                --school-glass: var(--school-paper);
+                --school-banner: var(--school-navy);
+            }
+        }
+        body:not(.landing-page, [data-public-site]) :is(.hero,[class$="-hero"],[class*="-hero "]),
+        .school-report .stats, :is(.ald-member,.ald-admin) main > header {
+            background: var(--school-banner) !important;
+            border-color: transparent !important;
+            color: white !important;
+            box-shadow: var(--school-shadow) !important;
+        }
+        body:not(.landing-page, [data-public-site]) :is(.hero,[class$="-hero"],[class*="-hero "]) h1,
+        .rs-hero-card h2, .rs-metrics strong { color: white !important; }
+        :is(.hero,[class$="-hero"],[class*="-hero "]) > p,
+        :is(.hero,[class$="-hero"],[class*="-hero "]) > div:first-child > p,
+        [class*="-hero__copy"] p, .rs-hero p, .rs-metrics span, .rs-hero-card small,
+        .waec-hero p, .um-hero p, .user-profile-hero p { color: #dbe8f3 !important; }
+        :is(.hero,[class$="-hero"],[class*="-hero "]) :is([class$="-eyebrow"],[class$="-kicker"],.eyebrow),
+        .continuing-kicker { color: var(--school-gold) !important; }
+        .rs-hero::before,.continuing-hero::before,.continuing-hero::after {
+            background: rgb(255 255 255 / 5%) !important;
+        }
+        .rs-hero-card,.rs-metrics article,.rs-pills span,.continuing-stat,.continuing-chip,
+        .continuing-btn--ghost,.teacher-directory-print-btn {
+            background: rgb(255 255 255 / 10%) !important;
+            border-color: rgb(255 255 255 / 24%) !important;
+            color: white !important;
+        }
+        :is(.card,[class$="-panel"],[class*="-panel "],.teacher-directory-stat,.student-directory-stat,
+            .waec-card,.waec-stat,.wac-card,.exdash-card,.examdash-card,.user-profile-card,
+            .school-report main > section,.school-report main > form):not(
+            [class*="hero"],[class*="sidebar"],[class*="drawer"],[class*="chat"],[class*="modal"],
+            [class*="menu"],[class*="overlay"],.exdeck-panel,.landing-page *,[data-public-site] *,
+            [class$="-hero"] *,[class*="-hero "] *) {
+            background: var(--school-paper) !important;
+            color: var(--school-text) !important;
+            border-color: var(--school-line) !important;
+        }
+        .teacher-directory-stat::before,.student-directory-stat::before,.rs-section-head h3::before {
+            background: var(--school-gold) !important;
+        }
+        .teacher-directory-link,.continuing-btn--light {
+            background: white !important;
+            color: var(--school-teal) !important;
+            box-shadow: none !important;
+        }
+        .continuing-panel__tag,.continuing-table-pill,.continuing-filter-pill,.continuing-link-btn,
+        .teacher-directory-action,.teacher-directory-results,.student-directory-action,.student-directory-results,
+        .continuing-btn--secondary,.rs-tags span,.rs-id-chip,.rs-photo-card,.rs-choice span,.rs-section {
+            background: var(--school-soft) !important;
+            color: var(--school-link) !important;
+            border-color: var(--school-line) !important;
+        }
+        .rs-recent-foot a,.rs-id-chip strong,.rs-id-chip span,.rs-kicker--dark,.rs-photo-copy label,
+        .school-report main > a,.school-report nav a,.school-report small,.school-report td a {
+            color: var(--school-link) !important;
+        }
+        .rs-field small,.rs-form-foot p,.rs-panel-head p,.school-report p { color: var(--school-muted) !important; }
+        :is(a,button,input):is([class$="-primary"],[class*="-primary "],[class$="-submit"],.btn-primary,
+            .button-save,.button-show,.button-pay,.waec-btn,.student-directory-primary-btn,
+            .teacher-directory-filter.is-active,.school-report button,.school-report .download,
+            .wrap form .button,input[type="submit"]:not([class]),button[type="submit"]:not([class])
+        ):not(:disabled,[class*="danger"],[class*="delete"],[name*="delete"],[name*="remove"],[name*="reject"]),
+        .rs-choice input:checked + span {
+            background: var(--school-teal) !important;
+            border-color: var(--school-teal) !important;
+            color: white !important;
+            box-shadow: 0 4px 12px rgb(14 89 96 / 16%) !important;
+        }
+        :is(.continuing-link-btn,.continuing-btn--secondary,.student-directory-action,
+            .teacher-directory-action,.rs-submit,.school-report .download,.school-report button):hover {
+            background: var(--school-navy) !important;
+            border-color: var(--school-navy) !important;
+            color: white !important;
+        }
+        :is(form,.teacher-directory-search,.continuing-search-field,.student-directory-search)
+        :is(select,textarea,input:not([type]),input[type="text"],input[type="tel"],input[type="email"],
+            input[type="search"],input[type="number"],input[type="date"],input[type="password"]):not(:disabled,[readonly],[aria-invalid="true"],.is-invalid) {
+            background-color: var(--school-paper) !important;
+            border-color: var(--school-line) !important;
+            color: var(--school-text) !important;
+        }
+        :is(select,textarea,input):focus-visible {
+            outline: 2px solid var(--school-link) !important;
+            outline-offset: 2px;
+            box-shadow: none !important;
+        }
+        table thead th, .school-report tbody th, .school-report .summary > * {
+            background: var(--school-soft) !important;
+            color: var(--school-text) !important;
+            border-color: var(--school-line) !important;
+        }
+        table thead th a { color: inherit !important; }
+        :is(.teacher-directory-table,.continuing-table,.student-directory-table) tbody tr:hover {
+            background: var(--school-soft) !important;
+        }
+    }
+}
