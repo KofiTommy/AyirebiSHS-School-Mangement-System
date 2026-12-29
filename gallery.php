@@ -15,7 +15,7 @@ $galleryItems = website_gallery_items($con);
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="school-site.css">
-  <link rel="stylesheet" href="css/ayisec-shared-palette.css">
+  <link rel="stylesheet" href="css/ayisec-shared-palette.css?v=20261229-1">
 <link rel="stylesheet" href="css/school-palette.css?v=20261228-3"></head>
 <body data-public-site>
   <div class="topbar"><div class="shell topbar-inner"><span>Eastern Region, Ghana</span><span class="top-links"><a href="website.php#contact">Contact us</a><a href="index.php#portal-login">Portal login</a></span></div></div>

@@ -20,7 +20,7 @@ ob_start();
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="school-site.css?v=5">
-  <link rel="stylesheet" href="css/ayisec-shared-palette.css">
+  <link rel="stylesheet" href="css/ayisec-shared-palette.css?v=20261229-1">
   <link rel="stylesheet" href="css/font-awesome-4.7.0/css/font-awesome.min.css">
 <link rel="stylesheet" href="css/school-palette.css?v=20261228-3"></head>
 <body data-public-site>

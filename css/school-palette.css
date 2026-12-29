@@ -1,20 +1,20 @@
 /* School-wide screen colours. Print styles and document templates stay independent. */
 @media screen {
     :root {
-        --school-navy: #081d36;
-        --school-teal: #0e5960;
+        --school-navy: #123f70;
+        --school-teal: #176fb8;
         --school-gold: #e7b54e;
-        --school-page: #f4f7fa;
+        --school-page: #f5f8fc;
         --school-paper: #fff;
         --school-text: #1e293b;
         --school-muted: #53667a;
-        --school-line: #d7e2ea;
-        --school-soft: #e9f3f4;
+        --school-line: #d3e0ef;
+        --school-soft: #e5f0ff;
         --school-link: var(--school-teal);
         --school-glass: rgb(255 255 255 / 83%);
-        --school-hover: rgb(14 89 96 / 11%);
-        --school-banner: rgb(8 29 54 / 82%);
-        --school-shadow: 0 8px 24px rgb(8 29 54 / 7%);
+        --school-hover: rgb(23 111 184 / 11%);
+        --school-banner: rgb(18 63 112 / 88%);
+        --school-shadow: 0 8px 24px rgb(18 63 112 / 7%);
     }
     html[data-admin-theme="dark"] {
         --school-page: #09172a;
@@ -23,9 +23,9 @@
         --school-muted: #bfd0e1;
         --school-line: #34506b;
         --school-soft: #1b394b;
-        --school-link: #92dfdb;
+        --school-link: #9cc8f2;
         --school-glass: rgb(14 33 53 / 88%);
-        --school-hover: rgb(146 223 219 / 14%);
+        --school-hover: rgb(156 200 242 / 14%);
     }
 
     /* Layered important declarations take precedence over legacy page-specific
@@ -39,9 +39,15 @@
         .exdash-sidebar, .exdeck-panel {
             background: var(--school-navy) !important;
         }
+        /* Navy header bar, matching the Class Manager hero card. */
+        .header:has(> .school-menu), .top-actions.school-menu {
+            background: var(--school-navy) !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
         /* Keep blur off the menu's ancestors so the phone dropdown stays
            positioned relative to the viewport. */
-        .header:has(> .school-menu), .school-menu, .footer:has(> .col-25-middle),
+        .footer:has(> .col-25-middle),
         .exdeck-foot {
             background: transparent !important;
             border-color: var(--school-line) !important;
@@ -51,13 +57,30 @@
             --menu-line: var(--school-line) !important;
             --menu-highlight: var(--school-hover) !important;
         }
-        .school-menu .top-action-link, .school-menu .dropbtnNew,
+        .school-menu .top-action-link, .school-menu .dropbtnNew {
+            background: #e8f4fa !important;
+            color: #123f70 !important;
+            border-color: rgb(255 255 255 / 35%) !important;
+        }
+        .school-menu a.top-action-link:hover,
+        .school-menu .dropdownNew:is(:hover,.is-open) .dropbtnNew {
+            background: #d3eaf6 !important;
+            color: #0f355c !important;
+        }
         .school-menu #account-actions-menu :is(a,button),
         .footer:has(> .col-25-middle) p {
             color: var(--school-text) !important;
         }
         .school-menu :is(a,button):focus-visible { outline-color: var(--school-link) !important; }
-        .school-menu #account-actions-menu, .exdash-user-menu, .exdash-topbar {
+        .school-menu #account-actions-menu {
+            background: linear-gradient(180deg,#f4fafd 0%,#e7f3f9 100%) !important;
+            border-color: var(--school-line) !important;
+            border-top: 3px solid #7fc4de !important;
+        }
+        html[data-admin-theme="dark"] .school-menu #account-actions-menu {
+            background: var(--school-glass) !important;
+        }
+        .exdash-user-menu, .exdash-topbar {
             background: var(--school-glass) !important;
             border-color: var(--school-line) !important;
             -webkit-backdrop-filter: blur(18px) saturate(120%);
@@ -130,10 +153,10 @@
             .wrap form .button,input[type="submit"]:not([class]),button[type="submit"]:not([class])
         ):not(:disabled,[class*="danger"],[class*="delete"],[name*="delete"],[name*="remove"],[name*="reject"]),
         .rs-choice input:checked + span {
-            background: var(--school-teal) !important;
-            border-color: var(--school-teal) !important;
+            background: linear-gradient(135deg, #0f4e8f 0%, #176fb8 100%) !important;
+            border-color: #0f4e8f !important;
             color: white !important;
-            box-shadow: 0 4px 12px rgb(14 89 96 / 16%) !important;
+            box-shadow: 0 4px 12px rgb(23 111 184 / 18%) !important;
         }
         :is(.continuing-link-btn,.continuing-btn--secondary,.student-directory-action,
             .teacher-directory-action,.rs-submit,.school-report .download,.school-report button):hover {

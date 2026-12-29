@@ -893,3 +893,353 @@ body.landing-page::after {
 
     .landing-submit::after { display: none; }
 }
+
+
+/* ==========================================================================
+   Light theme refresh (2026-12-29) — soft ice-blue page, white cards,
+   Class Manager navy + blue accents. Overrides the dark layer above.
+   ========================================================================== */
+
+:root {
+    --pl-teal: #176fb8;
+    --pl-teal-bright: #2e93bd;
+    --pl-ink: #123f70;
+    --pl-muted: #53667a;
+    --pl-line: #d3e0ef;
+    --pl-field-bg: #f5f8fc;
+    --pl-shadow-card: 0 24px 60px rgba(18, 63, 112, 0.10), 0 4px 16px rgba(18, 63, 112, 0.05);
+    --pl-shadow-lift: 0 30px 70px rgba(18, 63, 112, 0.14), 0 6px 20px rgba(18, 63, 112, 0.07);
+}
+
+/* ---------- Backdrop ---------- */
+
+body.landing-page {
+    background:
+        radial-gradient(1000px 700px at 88% -12%, rgba(23, 111, 184, 0.10), transparent 62%),
+        radial-gradient(850px 650px at -12% 112%, rgba(231, 181, 78, 0.10), transparent 58%),
+        linear-gradient(160deg, #f7fafd 0%, #eef4fb 55%, #e7eff8 100%);
+    color: var(--pl-ink);
+}
+
+body.landing-page::before { opacity: 0.05; mix-blend-mode: normal; }
+
+body.landing-page::after {
+    background-image:
+        linear-gradient(rgba(18, 63, 112, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(18, 63, 112, 0.05) 1px, transparent 1px);
+    opacity: 0.5;
+}
+
+.landing-current { opacity: 0.18; }
+.landing-current--two { background: radial-gradient(circle, rgba(23, 111, 184, 0.30), rgba(23, 111, 184, 0.05) 70%, transparent 76%); }
+.landing-orb-a, .landing-orb-b, .landing-orb-c { opacity: 0.25; }
+
+/* ---------- Topbar ---------- */
+
+.landing-topbar { border-bottom-color: #dbe6f2; }
+
+.landing-brand__mark {
+    background: #ffffff;
+    border-color: #dbe6f2;
+    box-shadow: 0 6px 16px rgba(18, 63, 112, 0.08);
+}
+
+.landing-brand__text h2 { color: #123f70; }
+.landing-kicker { color: #a87618; }
+
+.landing-product-mark {
+    background: #ffffff;
+    border-color: #dbe6f2;
+    box-shadow: 0 6px 16px rgba(18, 63, 112, 0.08);
+}
+.landing-product-mark span { color: #123f70; }
+
+.landing-topbar__meta .landing-chip {
+    background: #ffffff;
+    border-color: #dbe6f2;
+    color: #53667a;
+    backdrop-filter: none;
+}
+.landing-chip i { color: #176fb8; }
+.landing-chip--accent { background: #fdf3df; color: #8a5f0f; }
+.landing-chip--accent i { color: #b4862a; }
+
+/* ---------- Hero panel ---------- */
+
+.landing-hero {
+    background: #ffffff;
+    border-color: #e2ebf5;
+    box-shadow: var(--pl-shadow-card);
+    backdrop-filter: none;
+}
+.landing-hero::before { background: linear-gradient(145deg, rgba(23, 111, 184, 0.05), rgba(255, 255, 255, 0)); }
+.landing-hero::after { background: rgba(23, 111, 184, 0.06); }
+.landing-hero__watermark { opacity: 0.05; }
+
+.landing-eyebrow { color: #176fb8; }
+.landing-copy h1 { color: #123f70; }
+.landing-copy > p { color: #53667a; }
+
+.landing-report-guide { background: #f5f8fc; border-color: #dbe6f2; backdrop-filter: none; }
+.landing-report-guide:hover,
+.landing-report-guide:focus-visible { background: #edf4fc; border-color: #a9c8e8; }
+.landing-report-guide strong { color: #123f70; }
+.landing-report-guide small { color: #53667a; }
+.landing-report-guide b { color: #0f4e8f; }
+
+.portal-feature-list li { background: #f5f8fc; border-color: #e2ebf5; }
+.portal-feature-list li:hover { background: #edf4fc; border-color: #a9c8e8; }
+.portal-feature-list__icon { color: #176fb8; background: #e5f0ff; border-color: #c6ddf5; }
+.portal-feature-list strong { color: #123f70; }
+.portal-feature-list small { color: #53667a; }
+
+.portal-stats { border-top-color: #e2ebf5; }
+.portal-stat strong {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: #0f4e8f;
+}
+.portal-stat span { color: #7286a0; }
+
+/* ---------- Route cards ---------- */
+
+.landing-route-card { background: #ffffff; border-color: #e2ebf5; backdrop-filter: none; }
+.landing-route-card:hover { border-color: #a9c8e8; }
+.landing-route-card--admission { background: linear-gradient(150deg, #fdf6e7, #ffffff); border-color: #eedcb4; }
+
+.landing-route-card__badge { color: #8a5f0f; background: #fdf3df; border-color: #eedcb4; }
+.landing-route-card__badge--soft { color: #0f4e8f; background: #e5f0ff; border-color: #c6ddf5; }
+.landing-route-card h3 { color: #123f70; }
+
+.landing-role-row span { background: #f5f8fc; border-color: #dbe6f2; color: #53667a; }
+
+.landing-step { background: #f5f8fc; border-color: #e2ebf5; }
+.landing-step__icon { color: #176fb8; }
+.landing-step__copy strong { color: #123f70; }
+.landing-step__copy small { color: #7286a0; }
+
+.landing-admission-link--ghost { background: #f0f5fb; border-color: #dbe6f2; color: #0f4e8f; }
+.landing-admission-link--ghost:hover { background: #e5f0ff; border-color: #a9c8e8; }
+
+.landing-admission-notice { background: #e5f0ff; border-color: #c6ddf5; color: #123f70; }
+.landing-admission-notice strong { color: #0f4e8f; }
+.landing-admission-notice h2 { color: #123f70; }
+.landing-admission-notice p { color: #53667a; }
+.landing-admission-notice__icon { color: #176fb8; }
+
+/* ---------- Login card ---------- */
+
+.landing-auth__card { border-color: #e2ebf5; box-shadow: var(--pl-shadow-card); }
+.landing-auth__card::before { background: linear-gradient(90deg, #0f4e8f 0%, #176fb8 55%, #7fc4de 100%); }
+
+.landing-auth__greeting {
+    background: linear-gradient(120deg, rgba(23, 111, 184, 0.06), rgba(231, 181, 78, 0.07));
+    border-color: #dbe6f2;
+}
+.landing-auth__clock { color: #0f4e8f; background: #e5f0ff; border-color: #c6ddf5; }
+
+.landing-submit { box-shadow: 0 14px 30px rgba(23, 111, 184, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.landing-submit:hover { box-shadow: 0 18px 36px rgba(23, 111, 184, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+
+/* ---------- Footer ---------- */
+
+.landing-footer { border-top-color: #dbe6f2; color: #7286a0; }
+.landing-footer__link { color: #53667a; }
+.landing-footer__link:hover { color: #0f4e8f; }
+.landing-footer__developer { color: #53667a; }
+.landing-footer__developer:hover { color: #123f70; }
+.landing-footer__developer strong { color: #0f4e8f; }
+
+.landing-footer__product-logo,
+.landing-footer__developer-logo {
+    background: #ffffff;
+    border-color: #dbe6f2;
+    box-shadow: 0 6px 16px rgba(18, 63, 112, 0.08);
+}
+
+/* ---------- Mobile help bar ---------- */
+
+.landing-mobile-help { border-top-color: #dbe6f2; background: rgba(255, 255, 255, 0.94); }
+.landing-mobile-help__link { color: #53667a; }
+
+
+/* ---------- Login delight: success moment + friendly errors (2026-12-29) ---------- */
+
+.landing-submit.is-success {
+    background: linear-gradient(135deg, #0f4e8f 0%, #176fb8 100%) !important;
+    animation: plSuccessPop 0.45s ease;
+}
+.landing-submit.is-success .pl-spinner { display: none; }
+
+@keyframes plSuccessPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.035); }
+    100% { transform: scale(1); }
+}
+
+.landing-auth__card.has-login-error .landing-field--password {
+    border-color: #e0a596;
+    background: #fdf5f3;
+}
+.landing-auth__card.has-login-error .landing-field--password .landing-field__icon { color: #c0563f; }
+.landing-auth__card.has-login-error .landing-field--password:focus-within {
+    border-color: #d98880;
+    box-shadow: 0 0 0 4px rgba(217, 136, 128, 0.15);
+}
+
+.landing-auth__message { transition: opacity 0.3s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-submit.is-success { animation: none; }
+}
+
+
+/* ==========================================================================
+   Split-card concept (2026-12-29) — navy brand panel + focused login card
+   in one grouped unit. Mobile: slim brand header above the form.
+   ========================================================================== */
+
+.landing-grid {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+    background: #ffffff;
+    border: 1px solid #e2ebf5;
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: var(--pl-shadow-card);
+}
+
+/* Slim topbar: school identity now lives inside the card */
+.landing-topbar { padding: 14px 4px 16px; }
+.landing-topbar .landing-brand { display: none; }
+
+/* ---------- Brand panel ---------- */
+
+.landing-hero {
+    display: flex;
+    flex-direction: column;
+    padding: 38px 38px 30px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background:
+        linear-gradient(165deg, rgba(13, 47, 85, 0.96) 0%, rgba(18, 63, 112, 0.90) 55%, rgba(15, 78, 143, 0.86) 100%),
+        url("../images/websiteimages/Campus1.jpg") center/cover;
+}
+.landing-hero::before, .landing-hero::after { background: none; }
+
+.landing-brand-head { display: flex; align-items: center; gap: 14px; }
+.landing-brand-head img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 16px;
+    padding: 7px;
+}
+.landing-brand-head .landing-kicker { color: #e7b54e; }
+.landing-brand-head strong { display: block; color: #ffffff; font-size: 19px; line-height: 1.25; margin-top: 4px; }
+
+.landing-copy h1 {
+    color: #ffffff;
+    font-size: clamp(1.6rem, 2.4vw, 2.05rem);
+    max-width: none;
+    margin: 30px 0 12px;
+}
+.landing-copy h1 em { font-style: normal; color: #9cc8f2; }
+.landing-copy > p { color: #c9d9ec; font-size: 0.92rem; }
+.landing-copy { padding-bottom: 24px; }
+
+.landing-guide-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    color: #9cc8f2;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.landing-guide-link:hover, .landing-guide-link:focus-visible { color: #ffffff; text-decoration: underline; }
+
+.portal-feature-list { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 22px; }
+.portal-feature-list li { background: transparent; border: 0; padding: 0; align-items: center; }
+.portal-feature-list li:hover { transform: none; background: transparent; border: 0; }
+.portal-feature-list__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: #9cc8f2;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.portal-feature-list strong { color: #e6eef8; font-weight: 600; font-size: 0.85rem; }
+.portal-feature-list small { color: #a9c0dc; font-size: 0.74rem; }
+
+.portal-stats {
+    margin-top: auto;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+.portal-stat strong { color: #ffffff; font-size: 1.5rem; }
+.portal-stat span { color: #9fb9d8; }
+
+/* ---------- Login panel ---------- */
+
+.landing-auth { align-self: stretch; display: flex; min-width: 0; }
+.landing-auth__card {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 36px 40px 26px;
+}
+
+.landing-newbie { text-align: center; font-size: 0.78rem; color: #53667a; margin: 16px 0 0; }
+.landing-newbie a { color: #0f4e8f; font-weight: 700; text-decoration: none; }
+.landing-newbie a:hover, .landing-newbie a:focus-visible { text-decoration: underline; }
+.landing-newbie__token { color: #53667a !important; font-weight: 600 !important; }
+
+/* ---------- Responsive: slim brand header above the form ---------- */
+
+@media (max-width: 1023px) {
+    .landing-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+    .landing-hero { padding: 24px 22px; }
+    .landing-brand-head img { width: 46px; height: 46px; border-radius: 13px; }
+    .landing-brand-head strong { font-size: 16px; }
+    .landing-copy { padding-bottom: 0; }
+    .landing-copy h1 { font-size: 1.35rem; margin: 18px 0 0; }
+    .landing-copy > p { display: none; }
+    .portal-feature-list, .portal-stats, .landing-guide-link { display: none; }
+
+    .landing-auth__card { padding: 26px 22px 22px; }
+}
+
+@media (max-width: 640px) {
+    .landing-grid { border-radius: 20px; }
+    .landing-copy h1 { font-size: 1.2rem; }
+}
+
+
+/* Quiet social pill row (2026-12-29) */
+.landing-socials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.landing-socials .landing-social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    margin: 0;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.landing-socials .landing-social-mark { font-size: 0.62rem; padding: 2px 4px; }
+
+.landing-socials .landing-social-link--whatsapp { background: #f5f8fc; border: 1px solid #dbe6f2; color: #128c7e; box-shadow: none; }
+.landing-socials .landing-social-link--whatsapp i { color: #128c7e; }
+.landing-socials .landing-social-link--whatsapp:hover { box-shadow: none; border-color: #a9c8e8; }

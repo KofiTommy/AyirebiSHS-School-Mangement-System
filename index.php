@@ -284,7 +284,7 @@ include("links.php");
 ?>
 <link rel="stylesheet" type="text/css" href="css/index-landing.css">
 <link rel="stylesheet" type="text/css" href="css/ayisec-shared-palette.css">
-<link rel="stylesheet" type="text/css" href="css/portal-login.css">
+<link rel="stylesheet" type="text/css" href="css/portal-login.css?v=20261229-4">
 <?php
 include("validation/header.php");
 ?>
@@ -331,7 +331,7 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
 }
 ?>
 <body class="landing-page" style="--landing-photo:url('images/logo/<?php echo $_LandingBackgroundPhoto; ?>');">
-    <style>.school-website-shortcut{position:fixed;z-index:9999;right:20px;bottom:20px;display:inline-flex;gap:10px;align-items:center;padding:12px 17px;border-radius:3px;background:#164239;color:#fff!important;font:700 13px Arial,sans-serif;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.22)}.school-website-shortcut span{color:#e3b650;font-size:18px;line-height:1}.school-website-shortcut:hover{background:#0e3029;color:#fff!important}@media(max-width:600px){.school-website-shortcut{right:12px;bottom:12px;font-size:12px;padding:10px 13px}}</style>
+    <style>.school-website-shortcut{position:fixed;z-index:9999;right:20px;bottom:20px;display:inline-flex;gap:10px;align-items:center;padding:12px 17px;border-radius:3px;background:#123f70;color:#fff!important;font:700 13px Arial,sans-serif;text-decoration:none;box-shadow:0 8px 22px rgba(18,63,112,.22)}.school-website-shortcut span{color:#e7b54e;font-size:18px;line-height:1}.school-website-shortcut:hover{background:#0f355c;color:#fff!important}@media(max-width:600px){.school-website-shortcut{right:12px;bottom:12px;font-size:12px;padding:10px 13px}}</style>
     <a href="website.php" class="school-website-shortcut" aria-label="Open Ayirebi Senior High School public website">Visit school website <span>↗</span></a>
     <style>.school-website-shortcut{bottom:86px}@media(max-width:600px){.school-website-shortcut{bottom:74px}}</style>
     <style>.school-website-shortcut{bottom:100px;z-index:35}@media(max-width:760px){.school-website-shortcut{left:12px;right:auto;bottom:88px;padding:10px 13px;font-size:12px}}</style>
@@ -372,12 +372,15 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
 
     <main class="landing-grid">
         <section class="landing-hero">
-            <div class="landing-hero__watermark" aria-hidden="true">
-                <img src="<?php echo htmlspecialchars($_LandingLogoHref, ENT_QUOTES, "UTF-8"); ?>" alt="">
+            <div class="landing-brand-head">
+                <img src="<?php echo htmlspecialchars($_LandingLogoHref, ENT_QUOTES, "UTF-8"); ?>" alt="<?php echo $_LandingSchoolNameSafe; ?>">
+                <div>
+                    <span class="landing-kicker">School Portal</span>
+                    <strong><?php echo $_LandingSchoolNameSafe; ?></strong>
+                </div>
             </div>
             <div class="landing-copy">
-                <span class="landing-eyebrow">Mobile-First Access</span>
-                <h1>Welcome to <?php echo $_LandingSchoolNameSafe ; ?> Student Management System.</h1>
+                <h1>Your whole school, <em>one simple sign&nbsp;in.</em></h1>
                 <?php if($_PublicAdmissionOpen){ ?>
                 <div class="landing-admission-notice" role="status">
                     <div class="landing-admission-notice__icon"><i class="fa fa-graduation-cap"></i></div>
@@ -388,11 +391,8 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
                     </div>
                 </div>
                 <?php } ?>
-                <p><?php echo $_PublicAdmissionOpen ? "New students should use start admission. Existing users should use portal login." : "Sign in to continue."; ?></p>
-                <a class="landing-report-guide" href="images/websiteimages/How%20to%20Print%20your%20Report%20Online.jpeg" target="_blank" rel="noopener noreferrer" aria-label="Open the student terminal report printing guide">
-                    <img src="images/websiteimages/How%20to%20Print%20your%20Report%20Online.jpeg" alt="Preview of the AYISEC student report printing guide">
-                    <span><strong>Student report printing guide</strong><small>Learn how to check and print your terminal report online.</small><b>View the five steps <i class="fa fa-external-link"></i></b></span>
-                </a>
+                <p>Results, fees, attendance and communication — securely in one place, on any device.</p>
+                <a class="landing-guide-link" href="images/websiteimages/How%20to%20Print%20your%20Report%20Online.jpeg" target="_blank" rel="noopener noreferrer"><i class="fa fa-external-link"></i> How to check and print your terminal report</a>
 
                 <ul class="portal-feature-list">
                     <li>
@@ -404,79 +404,10 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
                         <div><strong>Fees &amp; Payments</strong><small>Secure online payments with instant receipts and statements.</small></div>
                     </li>
                     <li>
-                        <span class="portal-feature-list__icon"><i class="fa fa-calendar-check-o"></i></span>
-                        <div><strong>Attendance &amp; Exeat</strong><small>Live attendance, boarding exeat and welfare monitoring.</small></div>
-                    </li>
-                    <li>
                         <span class="portal-feature-list__icon"><i class="fa fa-comments-o"></i></span>
                         <div><strong>Direct Communication</strong><small>Announcements, help desk and WhatsApp support in one place.</small></div>
                     </li>
                 </ul>
-            </div>
-
-            <div class="landing-route-grid">
-                <?php if($_PublicAdmissionOpen){ ?>
-                <article class="landing-route-card landing-route-card--admission">
-                    <div class="landing-route-card__head">
-                        <span class="landing-route-card__badge">New Student Admission</span>
-                        <h3>Start admission</h3>
-                    </div>
-                    <div class="landing-step-grid">
-                        <article class="landing-step">
-                            <span class="landing-step__icon"><i class="fa fa-check-circle"></i></span>
-                            <span class="landing-step__copy">
-                                <strong>Verify Posting</strong>
-                                <small>Step 1</small>
-                            </span>
-                        </article>
-                        <article class="landing-step">
-                            <span class="landing-step__icon"><i class="fa <?php echo $_PublicAdmissionPaymentEnabled ? "fa-credit-card" : "fa-file-text-o"; ?>"></i></span>
-                            <span class="landing-step__copy">
-                                <strong><?php echo $_PublicAdmissionPaymentEnabled ? "Pay" : "Open Form"; ?></strong>
-                                <small>Step 2</small>
-                            </span>
-                        </article>
-                        <article class="landing-step">
-                            <span class="landing-step__icon"><i class="fa <?php echo $_PublicAdmissionPaymentEnabled ? "fa-key" : "fa-folder-open-o"; ?>"></i></span>
-                            <span class="landing-step__copy">
-                                <strong><?php echo $_PublicAdmissionPaymentEnabled ? "Log In With Token" : "Resume Form"; ?></strong>
-                                <small>Step 3</small>
-                            </span>
-                        </article>
-                        <article class="landing-step">
-                            <span class="landing-step__icon"><i class="fa fa-paper-plane"></i></span>
-                            <span class="landing-step__copy">
-                                <strong>Fill And Submit Form</strong>
-                                <small>Step 4</small>
-                            </span>
-                        </article>
-                    </div>
-                    <div class="landing-admission-actions">
-                        <a class="landing-admission-link" href="online-admission.php">
-                            <i class="fa fa-arrow-right"></i> Start Online Admission
-                        </a>
-                        <a class="landing-admission-link landing-admission-link--ghost" href="online-admission.php?resume_admission=1">
-                            <i class="fa fa-unlock-alt"></i> Continue With Token
-                        </a>
-                    </div>
-                </article>
-                <?php } ?>
-
-                <article class="landing-route-card landing-route-card--login">
-                    <div class="landing-route-card__head">
-                        <span class="landing-route-card__badge landing-route-card__badge--soft">Existing Users</span>
-                        <h3>Portal login</h3>
-                    </div>
-                    <div class="landing-role-row">
-                        <span>Admin</span>
-                        <span>Teacher</span>
-                        <span>Student</span>
-                        <span>Staff</span>
-                    </div>
-                    <a class="landing-admission-link landing-admission-link--ghost" href="#portal-login">
-                        <i class="fa fa-sign-in"></i> Go to Login
-                    </a>
-                </article>
             </div>
 
             <?php if($_LandingStats["students"] > 0){ ?>
@@ -573,19 +504,25 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
                     <span><i class="fa fa-lock"></i> Session protected</span>
                 </div>
 
-                <?php if($_LandingWhatsappUrl !== ""){ ?>
-                <a href="<?php echo htmlspecialchars($_LandingWhatsappUrl, ENT_QUOTES, "UTF-8"); ?>" class="landing-social-link landing-social-link--whatsapp" target="_blank" rel="noopener noreferrer">
-                    <i class="fa fa-whatsapp"></i> Chat On WhatsApp
-                </a>
+                <div class="landing-socials">
+                    <?php if($_LandingWhatsappUrl !== ""){ ?>
+                    <a href="<?php echo htmlspecialchars($_LandingWhatsappUrl, ENT_QUOTES, "UTF-8"); ?>" class="landing-social-link landing-social-link--whatsapp" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
+                        <i class="fa fa-whatsapp"></i> WhatsApp
+                    </a>
+                    <?php } ?>
+
+                    <a href="<?php echo htmlspecialchars($_LandingFacebookUrl, ENT_QUOTES, "UTF-8"); ?>" class="landing-social-link landing-social-link--facebook" target="_blank" rel="noopener noreferrer" title="Follow us on Facebook">
+                        <i class="fa fa-facebook-square"></i> Facebook
+                    </a>
+
+                    <a href="<?php echo htmlspecialchars($_LandingTiktokUrl, ENT_QUOTES, "UTF-8"); ?>" class="landing-social-link landing-social-link--tiktok" target="_blank" rel="noopener noreferrer" title="<?php echo htmlspecialchars($_LandingTiktokLabel, ENT_QUOTES, "UTF-8"); ?> on TikTok">
+                        <span class="landing-social-mark">TT</span> TikTok
+                    </a>
+                </div>
+
+                <?php if($_PublicAdmissionOpen){ ?>
+                <p class="landing-newbie">New student or parent? <a href="online-admission.php">Start online admission</a> <span aria-hidden="true">·</span> <a href="online-admission.php?resume_admission=1" class="landing-newbie__token">Continue with token</a></p>
                 <?php } ?>
-
-                <a href="<?php echo htmlspecialchars($_LandingFacebookUrl, ENT_QUOTES, "UTF-8"); ?>" class="landing-social-link landing-social-link--facebook" target="_blank" rel="noopener noreferrer">
-                    <i class="fa fa-facebook-square"></i> Follow Us On Facebook
-                </a>
-
-                <a href="<?php echo htmlspecialchars($_LandingTiktokUrl, ENT_QUOTES, "UTF-8"); ?>" class="landing-social-link landing-social-link--tiktok" target="_blank" rel="noopener noreferrer">
-                    <span class="landing-social-mark">TT</span> <?php echo htmlspecialchars($_LandingTiktokLabel, ENT_QUOTES, "UTF-8"); ?> On TikTok
-                </a>
             </div>
         </aside>
     </main>
@@ -803,14 +740,15 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
 
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    /* ---------- Live greeting + clock ---------- */
+    /* ---------- Live greeting + clock (role-aware) ---------- */
     var greetEl = document.getElementById('pl-greeting');
     var clockEl = document.getElementById('pl-clock');
+    var plRoleLabel = 'Student';
     function plTick() {
         var now = new Date();
         if (greetEl) {
             var h = now.getHours();
-            greetEl.textContent = (h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening')) + ', welcome back';
+            greetEl.textContent = (h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening')) + (plRoleLabel ? ', ' + plRoleLabel : '');
         }
         if (clockEl) {
             clockEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -824,7 +762,11 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
     var hasError = msgBox && msgBox.querySelector('.landing-auth-alert--error');
     if (hasError) {
         card.classList.add('has-error');
+        card.classList.add('has-login-error');
         setTimeout(function () { card.classList.remove('has-error'); }, 700);
+        setTimeout(function () {
+            try { pwdInput.focus(); pwdInput.select(); } catch (err) { /* ignore */ }
+        }, 120);
         if (window.history && window.history.replaceState) {
             window.history.replaceState(null, '', '#portal-login');
         }
@@ -837,6 +779,13 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
         card.classList.add('is-highlighted');
         setTimeout(function () { card.classList.remove('is-highlighted'); }, 1400);
     }
+
+    /* Clear the friendly error state as soon as the user starts typing */
+    function plClearLoginError() {
+        card.classList.remove('has-login-error');
+    }
+    userInput.addEventListener('input', plClearLoginError);
+    pwdInput.addEventListener('input', plClearLoginError);
 
     /* ---------- Show / hide password ---------- */
     var toggle = document.getElementById('pl-toggle-pwd');
@@ -896,38 +845,70 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
             if (roleField) {
                 roleField.value = this.getAttribute('data-role') || '';
             }
+            plApplyRole(roleField ? roleField.value : '');
             userInput.focus();
         });
     }
 
-    /* ---------- Login button loading state ---------- */
+    /* ---------- Role-aware greeting, placeholder and button label ---------- */
+    var plRoleNames = { administrator: 'Admin', teacher: 'Teacher', student: 'Student', staff: 'Staff' };
+    var plRolePlaceholders = { administrator: 'Type Admin Username', teacher: 'Type Teacher ID', student: 'Type Student ID', staff: 'Type Staff ID' };
+    function plApplyRole(role) {
+        var name = plRoleNames[role] || '';
+        plRoleLabel = name;
+        plTick();
+        userInput.placeholder = plRolePlaceholders[role] || 'Type Username';
+        var lbl = loginBtn ? loginBtn.querySelector('.pl-submit-label') : null;
+        if (lbl && !plSuccess) {
+            lbl.innerHTML = '<i class="fa fa-sign-in"></i> Login' + (name ? ' as ' + name : '');
+        }
+    }
+
+    /* ---------- Login button: brief loading, then a success moment ---------- */
     var loginBtn = document.getElementById('login');
     var loginResetTimer;
+    var plSuccess = false;
     function resetLoginButton() {
         window.clearTimeout(loginResetTimer);
+        plSuccess = false;
         if (!loginBtn) return;
         loginBtn.classList.remove('is-loading');
+        loginBtn.classList.remove('is-success');
         loginBtn.disabled = false;
         loginBtn.removeAttribute('aria-busy');
+        plApplyRole(document.getElementById('pl-role-field') ? document.getElementById('pl-role-field').value : '');
     }
     window.addEventListener('pageshow', resetLoginButton);
     form.addEventListener('submit', function (event) {
         if (!loginBtn) {
             return;
         }
-        // Let native/plugin validation finish before showing a loading state.
+        if (plSuccess) {
+            event.preventDefault();
+            return;
+        }
+        if (!form.checkValidity()) {
+            resetLoginButton();
+            return;
+        }
+        // Valid form: show a short welcome moment, then submit for real.
+        event.preventDefault();
+        plSuccess = true;
+        window.clearTimeout(loginResetTimer);
+        loginBtn.classList.remove('is-loading');
+        loginBtn.classList.add('is-success');
+        loginBtn.disabled = true;
+        loginBtn.setAttribute('aria-busy', 'true');
+        var lbl = loginBtn.querySelector('.pl-submit-label');
+        if (lbl) {
+            lbl.innerHTML = '<i class="fa fa-check"></i> Welcome back' + (plRoleLabel ? ', ' + plRoleLabel : '') + '!';
+        }
         window.setTimeout(function () {
-            if (event.defaultPrevented || !form.checkValidity()) {
-                resetLoginButton();
-                return;
-            }
-            window.clearTimeout(loginResetTimer);
-            loginBtn.classList.add('is-loading');
-            loginBtn.disabled = true;
-            loginBtn.setAttribute('aria-busy', 'true');
-            loginResetTimer = window.setTimeout(resetLoginButton, 8000);
-        }, 0);
+            if (rememberBox) { plSaveRememberedUser(); }
+            form.submit();
+        }, reduceMotion ? 0 : 800);
     });
+    plApplyRole(roleField ? roleField.value : 'student');
 
     /* ---------- Remember me (username only, stored locally) ---------- */
     var rememberBox = document.getElementById('pl-remember');
@@ -941,7 +922,7 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
                 plSyncFilled.call(userInput);
             }
         } catch (err) { /* storage unavailable */ }
-        form.addEventListener('submit', function () {
+        var plSaveRememberedUser = function () {
             try {
                 if (rememberBox.checked && userInput.value !== '') {
                     window.localStorage.setItem(REMEMBER_KEY, userInput.value);
@@ -949,7 +930,8 @@ if(isset($_Logo) && trim((string)$_Logo) !== ""){
                     window.localStorage.removeItem(REMEMBER_KEY);
                 }
             } catch (err) { /* storage unavailable */ }
-        });
+        };
+        form.addEventListener('submit', plSaveRememberedUser);
     }
 
     /* ---------- Subtle 3D tilt on the card (desktop pointers only) ---------- */

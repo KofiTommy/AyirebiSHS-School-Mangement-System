@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="school-site.css">
-  <link rel="stylesheet" href="css/ayisec-shared-palette.css">
+  <link rel="stylesheet" href="css/ayisec-shared-palette.css?v=20261229-1">
   <style>.policy-page{background:#f6f4ee;min-height:100vh}.policy-header{background:var(--deep);color:#fff;padding:20px 0}.policy-header .brand{color:#fff}.policy-hero{padding:80px 0 52px;background:linear-gradient(135deg,#10203a,#17486d);color:#fff}.policy-hero h1{font:500 clamp(42px,6vw,68px)/1.02 "Playfair Display",serif;margin:0}.policy-hero p{max-width:600px;color:#d7e0e7;font-size:17px}.policy-content{width:min(880px,calc(100% - 40px));margin:0 auto;padding:65px 0 90px}.policy-content section{padding:28px 0;border-bottom:1px solid #d4dde3}.policy-content h2{font:500 29px "Playfair Display",serif;margin:0 0 12px;color:var(--ink)}.policy-content p,.policy-content li{color:#526775;line-height:1.75}.policy-content ul{padding-left:20px}.policy-contact{margin-top:38px;padding:24px;background:#e7eff2;border-left:4px solid var(--orange)}.policy-footer{padding:22px 0;background:#081a31;color:#b7c8c0;font-size:12px}@media(max-width:480px){.policy-hero{padding:62px 0 42px}.policy-content{padding:45px 0 70px}}</style>
 <link rel="stylesheet" href="css/school-palette.css?v=20261228-3"></head>
 <body data-public-site class="policy-page">

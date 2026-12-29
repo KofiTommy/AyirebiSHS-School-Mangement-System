@@ -79,8 +79,8 @@ if(isset($_SESSION['ACCESSLEVEL']) && $_SESSION['ACCESSLEVEL'] === "administrato
 
 <style>
 .top-actions.school-menu {
-    --menu-base: #104d50;
-    --menu-highlight: #1b6466;
+    --menu-base: #123f70;
+    --menu-highlight: #176fb8;
     --menu-line: rgba(255,255,255,.25);
     display:flex;
     justify-content:flex-end;
@@ -99,7 +99,7 @@ if(isset($_SESSION['ACCESSLEVEL']) && $_SESSION['ACCESSLEVEL'] === "administrato
 }
 .header:has(> .school-menu) {
     margin-inline:0;
-    background:#104d50;
+    background:#123f70;
 }
 .school-menu, .school-menu * { box-sizing:border-box; }
 .school-menu .dropdownNew {
@@ -176,6 +176,37 @@ if(isset($_SESSION['ACCESSLEVEL']) && $_SESSION['ACCESSLEVEL'] === "administrato
     background:var(--menu-highlight) !important;
 }
 .school-menu :is(a,button):focus-visible {outline:2px solid white;outline-offset:-3px}
+/* Light cool colours: header buttons + dropdown */
+.top-actions.school-menu .top-action-link,
+.top-actions.school-menu .dropbtnNew {
+    color:#0d4a56 !important;
+    background:#e8f4fa !important;
+    border-color:rgba(13,74,86,.18);
+}
+.top-actions.school-menu a.top-action-link:hover,
+.top-actions.school-menu .dropdownNew:is(:hover,.is-open) .dropbtnNew {
+    color:#0a3d47 !important;
+    background:#d3eaf6 !important;
+}
+.school-menu #account-actions-menu {
+    background:linear-gradient(180deg,#f4fafd 0%,#e7f3f9 100%) !important;
+    border:1px solid #cfe6f0;
+    border-top:3px solid #7fc4de;
+    box-shadow:0 16px 35px rgba(9,33,40,.18);
+}
+.school-menu #account-actions-menu a,
+.school-menu #account-actions-menu button {
+    color:#0d4a56 !important;
+}
+.school-menu #account-actions-menu a:hover {
+    background:#d3eaf6 !important;
+}
+/* Soft icon colours in dropdown */
+.school-menu #account-actions-menu button i {color:#2e93bd !important}
+.school-menu #account-actions-menu a:nth-child(3n+2) button i {color:#7c8fc4 !important}
+.school-menu #account-actions-menu a:nth-child(3n+3) button i {color:#4fae9b !important}
+.school-menu #account-actions-menu a:nth-child(n) button i.fa-power-off {color:#d98880 !important}
+.school-menu :is(a,button):focus-visible {outline-color:#0d4a56}
 .school-menu .dropdownNew.is-open #account-actions-menu {display:block}
 @media (hover:hover) {
     .school-menu .dropdownNew:hover #account-actions-menu {display:block}
