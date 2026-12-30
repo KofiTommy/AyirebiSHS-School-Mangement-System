@@ -1006,6 +1006,7 @@ include("menu.php");
 				<p class="student-directory-scope"><?php echo student_directory_safe($_BatchName !== "" ? $_BatchName." Batch" : ""); ?></p>
 			</div>
 			<div class="student-directory-print-actions">
+				<a class="student-directory-secondary-btn student-directory-id-card-link" href="student-id-cards.php?class_entryid=<?php echo urlencode((string)$_SelectedClassentryID); ?>&amp;batchid=<?php echo urlencode((string)$_SelectedBatchID); ?>&amp;load_students=1"><i class="fa fa-id-card-o"></i> Student ID Cards</a>
 				<form method="post">
 					<input type="hidden" name="print_batchid" value="<?php echo student_directory_safe($_SelectedBatchID); ?>">
 					<button class="student-directory-secondary-btn" id="print_batch_programme_summary_top" name="print_batch_programme_summary" type="submit"><i class="fa fa-print"></i> Print Batch Course Summary</button>
@@ -1083,6 +1084,11 @@ include("menu.php");
 						</td>
 						<td data-label="Task" class="student-directory-actions-cell">
 							<div class="student-directory-actions">
+								<?php if($row["_status_key"] === "active"){ ?>
+								<a class="student-directory-action student-directory-action--id-card" title="Generate ID card for <?php echo student_directory_safe($row["firstname"]); ?> (<?php echo student_directory_safe($row["userid"]); ?>)" href="student-id-cards.php?class_entryid=<?php echo urlencode((string)$_SelectedClassentryID); ?>&amp;batchid=<?php echo urlencode((string)$_SelectedBatchID); ?>&amp;student=<?php echo urlencode((string)$row["userid"]); ?>">
+									<i class="fa fa-id-card-o"></i> ID Card
+								</a>
+								<?php } ?>
 								<a class="student-directory-action student-directory-action--view" title="View <?php echo student_directory_safe($row["firstname"]); ?> (<?php echo student_directory_safe($row["userid"]); ?>)" href="user-profile.php?view_user=<?php echo urlencode((string)$row["userid"]); ?>">
 									<i class="fa fa-book"></i> View
 								</a>

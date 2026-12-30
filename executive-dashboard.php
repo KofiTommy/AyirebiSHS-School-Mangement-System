@@ -1148,6 +1148,84 @@ body.exdash-lock{overflow:hidden}
 }
 </style>
 <?php include("colour-modes-head.php"); ?>
+<style>
+/* Executive card palette: neutral surfaces, slate accents, minimal decoration. */
+:root{
+    --ex-card-accent:#334155;
+    --ex-card-subtle:#f1f5f9;
+    --ex-card-subtle-strong:#e2e8f0;
+    --ex-card-subtle-ink:#475569;
+}
+html[data-admin-theme="dark"]{
+    --ex-card-accent:#d5dee9;
+    --ex-card-subtle:#22334d;
+    --ex-card-subtle-strong:#2b3e59;
+    --ex-card-subtle-ink:#c9d6e8;
+}
+html[data-admin-theme="light"] body.exdash-page{
+    --school-page:#f3f6f1;
+}
+.exdash-kpi--blue{
+    --kpi-card-bg:#f8fbfd;--kpi-icon-bg:#e9f1f8;
+    --kpi-icon-ink:#3b82f6;--kpi-icon-border:#d9e6f0;
+}
+.exdash-kpi--teal{
+    --kpi-card-bg:#f7faf8;--kpi-icon-bg:#e7f1ec;
+    --kpi-icon-ink:#0d9488;--kpi-icon-border:#d8e7df;
+}
+.exdash-kpi--gold{
+    --kpi-card-bg:#fcfaf6;--kpi-icon-bg:#f5efe3;
+    --kpi-icon-ink:#d97706;--kpi-icon-border:#eae0cf;
+}
+.exdash-kpi--violet{
+    --kpi-card-bg:#faf9fb;--kpi-icon-bg:#efedf4;
+    --kpi-icon-ink:#8b5cf6;--kpi-icon-border:#e4e0eb;
+}
+html[data-admin-theme="dark"] .exdash-kpi{
+    --kpi-card-bg:var(--ex-card);--kpi-icon-bg:#22334d;
+    --kpi-icon-ink:#d5dee9;--kpi-icon-border:#2b3e59;
+}
+.exdash-kpi,
+.exdash-breakdown-card{
+    background:var(--kpi-card-bg,var(--ex-card));
+    color:var(--ex-ink);
+    border:1px solid var(--ex-line);
+    box-shadow:0 4px 14px rgba(15,36,64,.06);
+}
+.exdash-kpi:hover{
+    border-color:var(--ex-card-subtle-strong);
+    box-shadow:0 8px 20px rgba(15,36,64,.09);
+    transform:translateY(-2px);
+}
+.exdash-kpi::before,
+.exdash-kpi::after,
+.exdash-breakdown-card::after{display:none}
+.exdash-kpi-icon{
+    background:var(--kpi-icon-bg,var(--ex-card-subtle));
+    color:var(--kpi-icon-ink,var(--ex-card-accent));
+    border-color:var(--kpi-icon-border,var(--ex-card-subtle-strong));
+    backdrop-filter:none;
+}
+.exdash-kpi-trend,
+html[data-admin-theme="dark"] .exdash-kpi-trend,
+html[data-admin-theme="dark"] .exdash-kpi-trend--muted{
+    background:var(--ex-card-subtle);
+    border-color:var(--ex-card-subtle-strong);
+    color:var(--ex-card-subtle-ink);
+    opacity:1;
+}
+.exdash-breakdown-card h4{color:var(--ex-muted);opacity:1}
+.exdash-breakdown-card p{color:var(--ex-ink)}
+.exdash-breakdown-card .student-batch-toggle summary{
+    background:var(--ex-card-subtle);
+    border:1px solid var(--ex-card-subtle-strong);
+    color:var(--ex-card-subtle-ink);
+}
+.exdash-breakdown-card .student-batch-toggle[open] summary{background:var(--ex-card-subtle-strong)}
+.exdash-breakdown-card .student-batch-toggle__list{background:var(--ex-card-subtle);backdrop-filter:none}
+.exdash-breakdown-card .student-batch-toggle__list span{color:var(--ex-card-subtle-ink)}
+.exdash-breakdown-card .student-batch-toggle__empty{color:var(--ex-muted)}
+</style>
 </head>
 <body class="exdash-page">
 <div class="exdash-scrim" id="exdashScrim"></div>

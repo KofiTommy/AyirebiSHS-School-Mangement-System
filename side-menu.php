@@ -207,6 +207,7 @@ else if($_SESSION['ACCESSLEVEL']=="administrator" && $_SESSION['SYSTEMTYPE']=="s
       <a href="promotion-center.php"><i class="fa fa-level-up" ></i> Promotion Center</a>
       <a href="continuing-students.php"><i class="fa fa-users" ></i> Continuing Students</a>
       <a href="student-history.php"><i class="fa fa-history" ></i> Student Transcript</a>
+      <a href="student-id-cards.php"><i class="fa fa-id-card-o" ></i> Student ID Cards</a>
     </div>
   </li>
 
@@ -336,6 +337,7 @@ else if($_SESSION['ACCESSLEVEL']=="administrator" && $_SESSION['SYSTEMTYPE']=="n
       <a href="promotion-center.php"><i class="fa fa-level-up" ></i> Promotion Center</a>
       <a href="continuing-students.php"><i class="fa fa-users" ></i> Continuing Students</a>
       <a href="student-history.php"><i class="fa fa-history" ></i> Student Transcript</a>
+      <a href="student-id-cards.php"><i class="fa fa-id-card-o" ></i> Student ID Cards</a>
     </div>
   </li>
 
@@ -442,6 +444,7 @@ else if($_SESSION['ACCESSLEVEL']=="user" && $_SESSION['SYSTEMTYPE']=="Headmaster
     <div class="dropdown-content">
       <a href="student-history.php"><i class="fa fa-history" ></i> Student Transcript</a>
       <a href="viewstudents.php"><i class="fa fa-graduation-cap" ></i> View Students</a>
+      <a href="student-id-cards.php"><i class="fa fa-id-card-o" ></i> Student ID Cards</a>
       <a href="continuing-students.php"><i class="fa fa-users" ></i> Continuing Students</a>
       <a href="viewusers.php"><i class="fa fa-users" ></i> Teachers List</a>
       <a href="duty-roster.php"><i class="fa fa-calendar-check-o" ></i> Teacher On Duty</a>
