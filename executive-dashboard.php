@@ -1225,6 +1225,56 @@ html[data-admin-theme="dark"] .exdash-kpi-trend--muted{
 .exdash-breakdown-card .student-batch-toggle__list{background:var(--ex-card-subtle);backdrop-filter:none}
 .exdash-breakdown-card .student-batch-toggle__list span{color:var(--ex-card-subtle-ink)}
 .exdash-breakdown-card .student-batch-toggle__empty{color:var(--ex-muted)}
+
+/* Coordinated text colour and soft analytics-card tints. */
+.exdash-kpi--blue{--kpi-value-color:#2563eb}
+.exdash-kpi--teal{--kpi-value-color:#0f766e}
+.exdash-kpi--gold{--kpi-value-color:#b45309}
+.exdash-kpi--violet{--kpi-value-color:#7c3aed}
+.exdash-kpi-body > span{color:var(--kpi-value-color,var(--ex-muted));opacity:1}
+.exdash-kpi-body strong{color:var(--kpi-value-color,var(--ex-ink))}
+.exdash-breakdown-card--blue{
+    --bd-card-bg:#eff6ff;--bd-accent:#2563eb;--bd-soft:#dbeafe;
+    --bd-ink:#1e3a5f;--bd-line:#bfdbfe;
+}
+.exdash-breakdown-card--sky{
+    --bd-card-bg:#f0f9ff;--bd-accent:#0284c7;--bd-soft:#e0f2fe;
+    --bd-ink:#164e63;--bd-line:#bae6fd;
+}
+.exdash-breakdown-card--pink{
+    --bd-card-bg:#fdf2f8;--bd-accent:#be185d;--bd-soft:#fce7f3;
+    --bd-ink:#831843;--bd-line:#fbcfe8;
+}
+.exdash-breakdown-card--rose{
+    --bd-card-bg:#fff1f2;--bd-accent:#be123c;--bd-soft:#ffe4e6;
+    --bd-ink:#881337;--bd-line:#fecdd3;
+}
+.exdash-breakdown-card{
+    background:var(--bd-card-bg,var(--ex-card));
+    border-color:var(--bd-line,var(--ex-line));
+}
+.exdash-breakdown-card h4{color:var(--bd-accent,var(--ex-muted))}
+.exdash-breakdown-card p{color:var(--bd-ink,var(--ex-ink))}
+.exdash-breakdown-card .student-batch-toggle summary{
+    background:var(--bd-soft,var(--ex-card-subtle));
+    border-color:var(--bd-line,var(--ex-card-subtle-strong));
+    color:var(--bd-ink,var(--ex-card-subtle-ink));
+}
+.exdash-breakdown-card .student-batch-toggle[open] summary{background:var(--bd-soft,var(--ex-card-subtle-strong))}
+.exdash-breakdown-card .student-batch-toggle__list{background:var(--bd-soft,var(--ex-card-subtle))}
+.exdash-breakdown-card .student-batch-toggle__list span{color:var(--bd-ink,var(--ex-card-subtle-ink))}
+html[data-admin-theme="dark"] .exdash-kpi--blue{--kpi-value-color:#93c5fd}
+html[data-admin-theme="dark"] .exdash-kpi--teal{--kpi-value-color:#5eead4}
+html[data-admin-theme="dark"] .exdash-kpi--gold{--kpi-value-color:#fcd34d}
+html[data-admin-theme="dark"] .exdash-kpi--violet{--kpi-value-color:#c4b5fd}
+html[data-admin-theme="dark"] .exdash-breakdown-card{
+    --bd-card-bg:var(--ex-card);--bd-soft:#22334d;
+    --bd-ink:#e8eef8;--bd-line:#3d5a82;
+}
+html[data-admin-theme="dark"] .exdash-breakdown-card--blue{--bd-accent:#93c5fd}
+html[data-admin-theme="dark"] .exdash-breakdown-card--sky{--bd-accent:#7dd3fc}
+html[data-admin-theme="dark"] .exdash-breakdown-card--pink{--bd-accent:#f9a8d4}
+html[data-admin-theme="dark"] .exdash-breakdown-card--rose{--bd-accent:#fda4af}
 </style>
 </head>
 <body class="exdash-page">
