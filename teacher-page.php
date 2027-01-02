@@ -16,6 +16,7 @@ include_once("student-permission-utils.php");
 include_once("administration-ops-utils.php");
 include_once("task-scheduler-utils.php");
 include_once("exam-timetable-utils.php");
+include_once("lesson-timetable-utils.php");
 include_once("user-management-utils.php");
 ensure_class_teacher_table($con);
 ensure_duty_roster_tables($con);
@@ -30,6 +31,7 @@ student_permission_ensure_table($con);
 administration_ops_ensure_tables($con);
 task_scheduler_ensure_tables($con);
 exam_timetable_ensure_tables($con);
+ensure_lesson_timetable_table($con);
 counselling_process_due_reminders($con);
 if(!(isset($_SESSION['ACCESSLEVEL'],$_SESSION['SYSTEMTYPE']) && $_SESSION['ACCESSLEVEL']==="user" && $_SESSION['SYSTEMTYPE']==="Teacher")){
     header("location:".class_teacher_landing_page());
@@ -302,6 +304,26 @@ $recentTeachingGroupCount = count($recentTeachingGroups);
 $classTeacherRoleCount = count($classTeacherRoles);
 $teacherCanTakeAttendance = ($classTeacherRoleCount > 0);
 $activeBatchCount = count($activeBatchIds);
+
+// Daily teaching command centre: live lessons, active tasks, and returned work.
+$teacherTodayName = lesson_timetable_today_name();
+$teacherTodayLessons = lesson_timetable_fetch_teacher_today_rows($con, $teacherId, '', lesson_timetable_default_academic_year($con));
+usort($teacherTodayLessons, function($left, $right){
+    return strcmp((string)$left['starttime'], (string)$right['starttime']);
+});
+$teacherCurrentLesson = lesson_timetable_find_current_row($teacherTodayLessons, $teacherTodayName);
+$teacherNextLesson = lesson_timetable_find_next_row($teacherTodayLessons, $teacherTodayName);
+$teacherActiveTaskCount = 0;
+$teacherActiveTaskRes = @mysqli_query($con, "SELECT COUNT(*) AS total FROM tblteachertask WHERE teacherid='$teacherIdEsc' AND status='published'");
+if($teacherActiveTaskRes && ($teacherActiveTaskRow = mysqli_fetch_array($teacherActiveTaskRes, MYSQLI_ASSOC))){
+    $teacherActiveTaskCount = (int)$teacherActiveTaskRow['total'];
+}
+$teacherSubmissionsThisWeek = 0;
+$teacherSubmissionRes = @mysqli_query($con, "SELECT COUNT(*) AS total FROM tblteachertasksubmission s INNER JOIN tblteachertask t ON t.taskid=s.taskid WHERE t.teacherid='$teacherIdEsc' AND s.submittedat>=DATE_SUB(NOW(), INTERVAL 7 DAY)");
+if($teacherSubmissionRes && ($teacherSubmissionRow = mysqli_fetch_array($teacherSubmissionRes, MYSQLI_ASSOC))){
+    $teacherSubmissionsThisWeek = (int)$teacherSubmissionRow['total'];
+}
+
 $myMessageCount = 0;
 $messageUnreadCount = um_message_unread_count($con, $teacherId, 'Teacher');
 $teacherActionItems = array();
@@ -541,6 +563,7 @@ $engagementRecent = engagement_get_recent_activity($con, $teacherId, 5);
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>.teacher-notification-bell{position:fixed;top:76px;right:24px;z-index:999970}.teacher-notification-bell a{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border-radius:999px;background:#0f2f4a;color:#fff;text-decoration:none;font-weight:700;box-shadow:0 8px 20px rgba(15,47,74,.24)}.teacher-notification-bell .badge{display:inline-flex;min-width:19px;height:19px;align-items:center;justify-content:center;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;padding:0 4px}@media(max-width:680px){.teacher-notification-bell{top:70px;right:12px}.teacher-notification-bell a{padding:9px 11px;font-size:13px}}</style>
 <?php include("colour-modes-head.php"); ?>
+<link rel="stylesheet" type="text/css" href="css/portal-dashboard-2027.css">
 </head>
 <body class="teacher-dashboard-page">
 <div class="header"><?php include("menu.php"); ?></div>
@@ -553,6 +576,7 @@ $engagementRecent = engagement_get_recent_activity($con, $teacherId, 5);
     <div class="teacher-hero__copy">
         <span class="teacher-kicker">Teacher Workspace</span>
         <h1>Welcome back, <?php echo td_esc($teacherShortName); ?>.</h1>
+        <p class="teacher-hero__intro">Your teaching priorities, classes, and everyday tools — brought together in one clear workspace.</p>
         <div class="teacher-hero__utility">
             <div class="teacher-live-clock">
                 <div class="xschool-live-clock" data-live-clock>
@@ -601,7 +625,37 @@ $engagementRecent = engagement_get_recent_activity($con, $teacherId, 5);
     </aside>
 </section>
 
-<section class="teacher-action-centre" aria-labelledby="teacher-action-centre-title">
+<section class="portal-daily" aria-labelledby="teacher-day-title">
+    <div class="portal-section-heading">
+        <div><span class="portal-eyebrow">My teaching day</span><h2 id="teacher-day-title">Your day at a glance</h2><p>Move from your schedule to the work that needs attention.</p></div>
+        <span class="portal-date-pill"><i class="fa fa-calendar-o"></i> <?php echo td_esc(date('l, d M Y')); ?></span>
+    </div>
+    <div class="portal-daily-grid">
+        <article class="portal-card portal-schedule-card">
+            <div class="portal-card__heading"><div><span class="portal-card__icon"><i class="fa fa-clock-o"></i></span><div><h3>Today’s teaching</h3><p><?php echo count($teacherTodayLessons); ?> lesson<?php echo count($teacherTodayLessons) === 1 ? '' : 's'; ?> scheduled</p></div></div><a href="lesson-timetable-report.php">Full timetable <i class="fa fa-arrow-right"></i></a></div>
+            <?php if($teacherCurrentLesson || $teacherNextLesson){ ?>
+            <div class="portal-next-up">
+                <span><?php echo $teacherCurrentLesson ? 'Happening now' : 'Coming up next'; ?></span>
+                <strong><?php echo td_esc($teacherCurrentLesson ? $teacherCurrentLesson['subject'] : $teacherNextLesson['subject']); ?></strong>
+                <small><?php $teacherFeaturedLesson = $teacherCurrentLesson ? $teacherCurrentLesson : $teacherNextLesson; echo td_esc($teacherFeaturedLesson['class_name'].' · '.lesson_timetable_format_time($teacherFeaturedLesson['starttime']).' – '.lesson_timetable_format_time($teacherFeaturedLesson['endtime'])); ?></small>
+            </div>
+            <?php } ?>
+            <?php if(count($teacherTodayLessons) > 0){ ?>
+            <div class="portal-schedule-list">
+                <?php foreach(array_slice($teacherTodayLessons, 0, 4) as $teacherLesson){ $teacherLessonIsCurrent = $teacherCurrentLesson && (string)$teacherLesson['lessonid'] === (string)$teacherCurrentLesson['lessonid']; ?>
+                <a class="portal-schedule-row<?php echo $teacherLessonIsCurrent ? ' is-current' : ''; ?>" href="lesson-timetable-report.php">
+                    <span class="portal-schedule-row__time"><?php echo td_esc(lesson_timetable_format_time($teacherLesson['starttime'])); ?></span>
+                    <span class="portal-schedule-row__body"><strong><?php echo td_esc($teacherLesson['subject']); ?></strong><small><?php echo td_esc($teacherLesson['class_name']); ?><?php echo trim((string)$teacherLesson['location']) !== '' ? ' · '.td_esc($teacherLesson['location']) : ''; ?></small></span>
+                    <?php if($teacherLessonIsCurrent){ ?><span class="portal-live-pill">Now</span><?php }else{ ?><i class="fa fa-chevron-right" aria-hidden="true"></i><?php } ?>
+                </a>
+                <?php } ?>
+            </div>
+            <?php }else{ ?>
+            <div class="portal-empty"><span><i class="fa fa-coffee"></i></span><div><strong>No lessons scheduled for <?php echo td_esc($teacherTodayName); ?>.</strong><p>Use the time for marking, planning, or reviewing student submissions.</p></div></div>
+            <?php } ?>
+        </article>
+
+        <article class="teacher-action-centre portal-teacher-actions" aria-labelledby="teacher-action-centre-title">
     <div class="teacher-action-centre__heading">
         <div><span class="teacher-section__eyebrow">Today’s Teaching Desk</span><h2 id="teacher-action-centre-title">What needs your attention</h2></div>
         <span class="teacher-action-centre__status"><i class="fa fa-bolt"></i> <?php echo count($teacherActionItems) > 0 ? count($teacherActionItems)." action".(count($teacherActionItems) === 1 ? "" : "s")." today" : "You are all caught up"; ?></span>
@@ -616,6 +670,27 @@ $engagementRecent = engagement_get_recent_activity($con, $teacherId, 5);
         </a>
         <?php } ?>
     </div><?php }else{ ?><div class="teacher-action-centre__clear"><span><i class="fa fa-check-circle"></i></span><div><strong>Everything important is clear for now.</strong><p>Attendance, messages, permissions, and score-entry reminders will appear here as soon as they need action.</p></div></div><?php } ?>
+        </article>
+
+        <article class="portal-card portal-task-card">
+            <div class="portal-card__heading"><div><span class="portal-card__icon"><i class="fa fa-line-chart"></i></span><div><h3>Teaching activity</h3><p>Your current teaching snapshot</p></div></div><a href="teacher-performance.php">Full report <i class="fa fa-arrow-right"></i></a></div>
+            <div class="portal-teacher-metrics">
+                <a href="view-teacher-subject.php"><span><i class="fa fa-book"></i></span><div><strong><?php echo (int)$assignedSubjectCount; ?></strong><small>Assigned subjects</small></div><i class="fa fa-chevron-right"></i></a>
+                <a href="teacher-tasks.php"><span><i class="fa fa-calendar-check-o"></i></span><div><strong><?php echo (int)$teacherActiveTaskCount; ?></strong><small>Published tasks</small></div><i class="fa fa-chevron-right"></i></a>
+                <a href="teacher-task-submissions.php"><span><i class="fa fa-inbox"></i></span><div><strong><?php echo (int)$teacherSubmissionsThisWeek; ?></strong><small>Submissions this week</small></div><i class="fa fa-chevron-right"></i></a>
+            </div>
+            <div class="portal-academic-pulse">
+                <div><span>Average score</span><strong><?php echo $teacherPerfSubjectCount > 0 ? number_format((float)$teacherPerfCurrentAvg, 1).'%' : '—'; ?></strong></div>
+                <div><span>Pass rate</span><strong><?php echo $teacherPerfSubjectCount > 0 ? number_format((float)$teacherPerfCurrentPass, 1).'%' : '—'; ?></strong></div>
+                <a href="#teacher-performance">Class performance <i class="fa fa-arrow-down"></i></a>
+            </div>
+            <div class="portal-quick-actions">
+                <?php if($teacherCanTakeAttendance){ ?><a href="student-attendance.php"><i class="fa fa-check-square-o"></i> Take attendance</a><?php } ?>
+                <a href="class-score-entry.php"><i class="fa fa-pencil"></i> Enter scores</a>
+                <a href="teacher-tasks.php"><i class="fa fa-plus"></i> Schedule task</a>
+            </div>
+        </article>
+    </div>
 </section>
 
 <?php
@@ -636,11 +711,34 @@ if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
     $teacherPtaClasses = pta_teacher_classes($con, $__ptaRow['eventid'], (string)$_SESSION['USERID']);
 }
 ?>
-<section class="teacher-section">
+<section class="teacher-section" id="teacher-tools">
     <div class="teacher-section__heading">
-        <div><span class="teacher-section__eyebrow">Teacher Tools</span><h2>Open today's tools</h2></div>
+        <div><span class="teacher-section__eyebrow">Teacher Tools</span><h2>Find what you need</h2><p class="teacher-hero__intro">Search by task or choose a category. Your daily teaching essentials appear first.</p></div>
     </div>
-    <div class="teacher-quick-grid">
+    <div class="portal-tools-toolbar">
+        <label class="portal-tool-search" for="teacher-tool-search"><i class="fa fa-search" aria-hidden="true"></i><span class="portal-sr-only">Search teacher tools</span><input id="teacher-tool-search" type="search" placeholder="Search attendance, scores, tasks…" autocomplete="off" data-portal-tool-search aria-controls="teacher-tools-grid"></label>
+        <div class="portal-tool-filters" role="group" aria-label="Filter teacher tools">
+            <button type="button" data-portal-tool-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-portal-tool-filter="teaching" aria-pressed="false">Teaching</button>
+            <button type="button" data-portal-tool-filter="assessment" aria-pressed="false">Assessment</button>
+            <button type="button" data-portal-tool-filter="wellbeing" aria-pressed="false">Wellbeing</button>
+            <button type="button" data-portal-tool-filter="administration" aria-pressed="false">Administration</button>
+        </div>
+    </div>
+    <div class="portal-tools-empty" data-portal-tools-empty hidden><i class="fa fa-search"></i><strong>No matching tools</strong><p>Try a different search or choose “All”.</p></div>
+    <div class="teacher-quick-grid" id="teacher-tools-grid" data-portal-tool-grid="teacher" data-portal-user="<?php echo td_esc($teacherId); ?>">
+        <?php if($teacherCanTakeAttendance){ ?>
+        <a class="teacher-action-card" href="student-attendance.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><h3>Student Attendance</h3><p>Take today’s register for your assigned classes.</p></a>
+        <?php } ?>
+        <a class="teacher-action-card" href="class-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-pencil"></i></span><h3>Class Score Entry</h3><p>Enter continuous assessment scores for your classes.</p></a>
+        <a class="teacher-action-card" href="exam-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-edit"></i></span><h3>Exam Score Entry</h3><p>Enter and review examination scores.</p></a>
+        <a class="teacher-action-card" href="lesson-timetable-report.php"><span class="teacher-action-card__icon"><i class="fa fa-calendar"></i></span><h3>Lesson Timetable</h3><p>Open your weekly schedule and today’s teaching periods.</p></a>
+        <a class="teacher-action-card" href="teacher-tasks.php"><span class="teacher-action-card__icon"><i class="fa fa-calendar-check-o"></i></span><h3>Task Scheduler</h3><p>Schedule homework, projects, and revision work.</p></a>
+        <a class="teacher-action-card" href="teacher-task-submissions.php"><span class="teacher-action-card__icon"><i class="fa fa-inbox"></i></span><h3>Task Submissions</h3><p>Review returned work and submission times.</p></a>
+        <a class="teacher-action-card" href="messages.php"><span class="teacher-action-card__icon"><i class="fa fa-comments"></i></span><h3>Message Board<?php if($messageUnreadCount > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$messageUnreadCount; ?> New</span><?php } ?></h3><p>Read updates and contact your classes or administration.</p></a>
+        <?php if($teacherCanTakeAttendance){ ?>
+        <a class="teacher-action-card" href="student-permission-review.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><h3>Student Permission Requests</h3><p>Review and decide requests from your assigned students.</p></a>
+        <?php } ?>
         <?php if($teacherPtaEvent !== null){
             $teacherPtaClassNames = array();
             foreach($teacherPtaClasses as $teacherPtaClass){ $teacherPtaClassNames[] = (string)$teacherPtaClass['classname']; }
@@ -649,18 +747,14 @@ if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
         <?php } ?>
         <?php if($teacherCanTakeAttendance){ ?>
         <a class="teacher-action-card" href="teacher-welfare-report.php"><span class="teacher-action-card__icon"><i class="fa fa-heart"></i></span><h3>Report Welfare Concern</h3><p>Send a student welfare, discipline, safety, health, or attendance concern to Administration.</p></a>
-        <a class="teacher-action-card" href="student-permission-review.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><h3>Student Permission Requests</h3><p>Review and decide requests from students in your assigned class.</p></a>
         <?php } ?>
         <a class="teacher-action-card" href="staff-permission-request.php"><span class="teacher-action-card__icon"><i class="fa fa-calendar-plus-o"></i></span><h3>Request Permission</h3><p>Submit an absence, medical, official-duty, or late-arrival request for approval.</p></a>
         <a class="teacher-action-card" href="view-teacher-subject.php"><span class="teacher-action-card__icon"><i class="fa fa-search"></i></span><h3>Assigned Subjects</h3></a>
         <a class="teacher-action-card" href="department-result-approval.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><?php if($teacherIsHod){ ?><h3>HOD Result Approval</h3><p>Review and approve submitted results for <?php echo (int)count($teacherHodDepartments); ?> department<?php echo count($teacherHodDepartments) === 1 ? '' : 's'; ?>.</p><?php }else{ ?><h3>Submit Results to HOD</h3><p>Send your completed subject score sheets to the Head of Department for review.</p><?php } ?></a>
         <a class="teacher-action-card" href="teacher-course-registration.php"><span class="teacher-action-card__icon"><i class="fa fa-list-alt"></i></span><h3>Course Registration</h3><p>See the exact students who registered for each course you teach this semester.</p></a>
         <?php if($teacherCanTakeAttendance){ ?>
-        <a class="teacher-action-card" href="student-attendance.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><h3>Student Attendance</h3></a>
         <a class="teacher-action-card" href="student-attendance-report.php"><span class="teacher-action-card__icon"><i class="fa fa-bar-chart"></i></span><h3>Attendance Summary</h3></a>
         <?php } ?>
-        <a class="teacher-action-card" href="class-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-pencil"></i></span><h3>Class Score Entry</h3></a>
-        <a class="teacher-action-card" href="exam-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-edit"></i></span><h3>Exam Score Entry</h3></a>
         <a class="teacher-action-card" href="upload-class-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-upload"></i></span><h3>Upload Class Scores</h3><p>Use the newer Excel upload flow for class score sheets.</p></a>
         <a class="teacher-action-card" href="upload-exam-score-entry.php"><span class="teacher-action-card__icon"><i class="fa fa-upload"></i></span><h3>Upload Exam Scores</h3><p>Use the newer Excel upload flow for exam score sheets.</p></a>
         <a class="teacher-action-card" href="upload-cbe-scores.php"><span class="teacher-action-card__icon"><i class="fa fa-cloud-upload"></i></span><h3>Upload CBE National Scores</h3><p>Upload the national CBE platform export. Students are matched by national ID or name, and you review every match before saving.</p></a>
@@ -674,19 +768,19 @@ if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
         <a class="teacher-action-card" href="guidance-counselling.php"><span class="teacher-action-card__icon"><i class="fa fa-heartbeat"></i></span><h3>Counselling Cases<?php if($teacherCounsellingSoonCount > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$teacherCounsellingSoonCount; ?> Soon</span><?php } ?><?php if((int)$teacherCounsellingSummary['pending_count'] > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$teacherCounsellingSummary['pending_count']; ?> Pending</span><?php } ?></h3><p><?php echo $teacherCounsellingSoonCount > 0 ? "A counselling meeting starts soon. Open the case now and prepare for the session." : "Review student counselling requests, reply privately, and confirm the next session."; ?></p></a>
         <?php if(administration_ops_can_access_welfare($con)){ ?><a class="teacher-action-card" href="safeguarding-dashboard.php"><span class="teacher-action-card__icon"><i class="fa fa-shield"></i></span><h3>Safeguarding Lead</h3><p>Open the confidential student-support and safeguarding case register.</p></a><?php } ?>
         <?php } ?>
-        <a class="teacher-action-card" href="lesson-timetable-report.php"><span class="teacher-action-card__icon"><i class="fa fa-calendar"></i></span><h3>Lesson Timetable</h3><p>Open your weekly lesson schedule and check today’s teaching periods quickly.</p></a>
         <a class="teacher-action-card" href="academic-plan-view.php"><span class="teacher-action-card__icon"><i class="fa fa-map-signs"></i></span><h3>Academic Plan</h3><p>See the semester itinerary, key academic activities, assessments, examinations, and school breaks.</p></a>
         <a class="teacher-action-card" href="online-class.php"><span class="teacher-action-card__icon"><i class="fa fa-video-camera"></i></span><h3>Online Class</h3><p>Schedule a live class link for the right students and manage it from one page.</p></a>
-        <a class="teacher-action-card" href="teacher-tasks.php"><span class="teacher-action-card__icon"><i class="fa fa-calendar-check-o"></i></span><h3>Task Scheduler</h3><p>Schedule homework, projects, and revision work with a clear date and time for your students.</p></a>
         <a class="teacher-action-card" href="smartmark.php"><span class="teacher-action-card__icon"><i class="fa fa-check-square-o"></i></span><h3>SmartMark</h3><p>Create objective-test answer keys, mark responses, and flag uncertain answers for review.</p></a>
-        <a class="teacher-action-card" href="teacher-task-submissions.php"><span class="teacher-action-card__icon"><i class="fa fa-inbox"></i></span><h3>Task Submissions</h3><p>Review work your students have returned and see whether it was submitted on time.</p></a>
         <a class="teacher-action-card" href="scores-report.php"><span class="teacher-action-card__icon"><i class="fa fa-line-chart"></i></span><h3>Scores Report</h3><p>Check reporting summaries and score outputs for your classes.</p></a>
         <?php if($teacherHasBillingModule){ ?>
         <a class="teacher-action-card" href="payments.php"><span class="teacher-action-card__icon"><i class="fa fa-credit-card"></i></span><h3>Class Payments<?php if($teacherBillingScopeCount > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$teacherBillingScopeCount; ?> Scope<?php echo ((int)$teacherBillingScopeCount === 1 ? "" : "s"); ?></span><?php } ?></h3><p><?php echo $teacherBillingScopeCount > 0 ? "Open the payment view for the class fee-collection scopes assigned to you." : "Open class payments. Admin still needs to assign your fee-collection class scope."; ?></p></a>
         <?php } ?>
         <a class="teacher-action-card" href="online-voting.php"><?php if($teacherVotingSnapshot && !empty($teacherVotingSnapshot["contest"])){ ?><span class="teacher-action-card__icon"><i class="fa fa-trophy"></i></span><h3>Online Voting</h3><p><?php echo td_esc($teacherVotingSnapshot["contest"]["title"]); ?> is <?php echo td_esc(strtolower(voting_status_label($teacherVotingSnapshot["contest"]["resolved_status"]))); ?>.</p><?php }else{ ?><span class="teacher-action-card__icon"><i class="fa fa-trophy"></i></span><h3>Online Voting</h3><p>Voting details will appear when a contest is available.</p><?php } ?></a>
         <a class="teacher-action-card" href="teacher-store-requisition.php"><span class="teacher-action-card__icon"><i class="fa fa-archive"></i></span><h3>Store Requisition<?php if((int)$teacherStoreRequisitionSummary["pending"] > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$teacherStoreRequisitionSummary["pending"]; ?> Store</span><?php } ?><?php if((int)$teacherStoreRequisitionSummary["awaiting_headmaster"] > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$teacherStoreRequisitionSummary["awaiting_headmaster"]; ?> Head</span><?php } ?></h3><p><?php echo ((int)$teacherStoreRequisitionSummary["pending"] + (int)$teacherStoreRequisitionSummary["awaiting_headmaster"]) > 0 ? "You still have active store requests waiting for review or final approval." : "Request teaching items, office supplies, and other active store items from one place."; ?></p></a>
-        <a class="teacher-action-card" href="messages.php"><span class="teacher-action-card__icon"><i class="fa fa-comments"></i></span><h3>Message Board<?php if($messageUnreadCount > 0){ ?><span class="teacher-action-card__badge"><?php echo (int)$messageUnreadCount; ?> New</span><?php } ?></h3><p><?php echo $messageUnreadCount > 0 ? number_format((int)$messageUnreadCount)." unread message".((int)$messageUnreadCount === 1 ? "" : "s")." waiting for you." : "Open the wider message board when you need more than the dashboard preview."; ?></p></a>
+    </div>
+    <div class="portal-tools-footer" hidden>
+        <button class="portal-tools-toggle" type="button" data-portal-tools-toggle aria-controls="teacher-tools-grid" aria-expanded="false"><span data-portal-tools-label>Show all tools</span><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+        <p class="portal-tools-status" data-portal-tools-status aria-live="polite"></p>
     </div>
 </section>
 
@@ -773,7 +867,7 @@ if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
         <?php } ?>
     </section>
 
-    <section class="teacher-panel teacher-panel--wide">
+    <section class="teacher-panel teacher-panel--wide" id="teacher-performance">
         <div class="teacher-panel__header">
             <div><span class="teacher-panel__eyebrow">Subject Performance</span><h2>How your subjects are performing</h2></div>
             <a class="teacher-panel__link" href="teacher-performance.php">My Performance Report</a>
@@ -1298,6 +1392,7 @@ if($__ptaRes && ($__ptaRow = mysqli_fetch_array($__ptaRes, MYSQLI_ASSOC))){
     syncPreview();
 })();
 </script>
+<script src="scripts/portal-dashboard-2027.js"></script>
 <?php include("colour-modes.php"); ?>
 </body>
 </html>

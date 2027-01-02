@@ -14,6 +14,7 @@ include_once("student-chat-utils.php");
 include_once("matron-utils.php");
 include_once("task-scheduler-utils.php");
 include_once("exam-timetable-utils.php");
+include_once("lesson-timetable-utils.php");
 ensure_class_teacher_table($con);
 ensure_house_tables($con);
 ensure_voting_tables($con);
@@ -22,6 +23,7 @@ student_chat_ensure_tables($con);
 ensure_matron_tables($con);
 task_scheduler_ensure_tables($con);
 exam_timetable_ensure_tables($con);
+ensure_lesson_timetable_table($con);
 counselling_process_due_reminders($con);
 
 if(!house_master_is_student()){
@@ -450,6 +452,48 @@ $studentVotingSnapshot = voting_dashboard_snapshot($con, voting_default_branch_i
 $studentWeeklyMenu = matron_current_week_menu_context($con, date('Y-m-d'), 'student');
 $studentExamTimetableRows = exam_timetable_student_dashboard_rows($con, $studentId, 8);
 
+// Daily learning command centre: use the same timetable and task sources as the full pages.
+$studentTodayName = lesson_timetable_today_name();
+$studentTodayLessons = array();
+$studentCurrentLesson = null;
+$studentNextLesson = null;
+$studentLessonContexts = lesson_timetable_fetch_student_contexts($con, $studentId);
+if(count($studentLessonContexts) > 0){
+    $studentLessonContext = $studentLessonContexts[0];
+    $studentTodayLessons = lesson_timetable_fetch_rows($con, array(
+        'batchid' => $studentLessonContext['batchid'],
+        'academicyear' => $studentLessonContext['academicyear'],
+        'termname' => $studentLessonContext['termname'],
+        'classid' => $studentLessonContext['classid'],
+        'weekday' => $studentTodayName
+    ));
+    usort($studentTodayLessons, function($left, $right){
+        return strcmp((string)$left['starttime'], (string)$right['starttime']);
+    });
+    $studentCurrentLesson = lesson_timetable_find_current_row($studentTodayLessons, $studentTodayName);
+    $studentNextLesson = lesson_timetable_find_next_row($studentTodayLessons, $studentTodayName);
+}
+
+$studentUpcomingTasks = array();
+$studentTaskSql = "SELECT DISTINCT t.taskid,t.title,t.dueat,t.tasktype,ce.class_name,sub.subject,
+        CONCAT(TRIM(COALESCE(u.firstname,'')),' ',TRIM(COALESCE(u.surname,''))) AS teacher_name
+    FROM tblteachertask t
+    INNER JOIN tblclass cl ON cl.class_entryid=t.classid AND cl.batchid=t.batchid AND cl.userid='$studentIdEsc' AND cl.status='active'
+    INNER JOIN tblclassentry ce ON ce.class_entryid=t.classid
+    INNER JOIN tblsubjectclassification sc ON sc.classificationid=t.classificationid
+    INNER JOIN tblsubject sub ON sub.subjectid=sc.subjectid
+    LEFT JOIN tblsystemuser u ON u.userid=t.teacherid
+    LEFT JOIN tblteachertasksubmission s ON s.taskid=t.taskid AND s.studentid='$studentIdEsc'
+    WHERE t.status='published' AND t.publishat<=NOW() AND s.submissionid IS NULL
+    ORDER BY t.dueat ASC,t.createdat DESC
+    LIMIT 4";
+$studentTaskRes = @mysqli_query($con, $studentTaskSql);
+if($studentTaskRes){
+    while($studentTaskRow = mysqli_fetch_array($studentTaskRes, MYSQLI_ASSOC)){
+        $studentUpcomingTasks[] = $studentTaskRow;
+    }
+}
+
 $exeatTotal = 0;
 $exeatPending = 0;
 $exeatApproved = 0;
@@ -475,6 +519,40 @@ if($exeatRes){
         $recentExeat[] = $row;
     }
 }
+
+$studentActionItems = array();
+if($studentCurrentLesson){
+    $studentActionItems[] = array(
+        'tone' => 'now',
+        'icon' => 'fa-play-circle',
+        'count' => 'Now',
+        'title' => (string)$studentCurrentLesson['subject'],
+        'text' => 'Your lesson is in progress · '.lesson_timetable_format_time($studentCurrentLesson['starttime']).' – '.lesson_timetable_format_time($studentCurrentLesson['endtime']),
+        'href' => 'lesson-timetable-report.php',
+        'action' => 'View lesson'
+    );
+}
+if($studentOpenTaskCount > 0){
+    $studentNextTaskText = 'Open your planner to see what needs to be completed.';
+    if(count($studentUpcomingTasks) > 0){
+        $studentNextTask = $studentUpcomingTasks[0];
+        $studentNextTaskText = (strtotime((string)$studentNextTask['dueat']) < time() ? 'Overdue: ' : 'Next: ').$studentNextTask['title'].' · '.task_scheduler_due_label($studentNextTask['dueat']);
+    }
+    $studentActionItems[] = array('tone'=>'urgent','icon'=>'fa-calendar-check-o','count'=>(int)$studentOpenTaskCount,'title'=>'Task'.($studentOpenTaskCount === 1 ? '' : 's').' to complete','text'=>$studentNextTaskText,'href'=>'student-tasks.php','action'=>'Open planner');
+}
+if($notificationUnreadCount > 0){
+    $studentActionItems[] = array('tone'=>'info','icon'=>'fa-comments','count'=>(int)$notificationUnreadCount,'title'=>'Unread update'.($notificationUnreadCount === 1 ? '' : 's'),'text'=>'Read your latest messages and notifications.','href'=>($studentChatUnreadCount > 0 ? 'student-chat.php' : 'messages.php'),'action'=>'Read updates');
+}
+if($financeBalance > 0.009){
+    $studentActionItems[] = array('tone'=>'warning','icon'=>'fa-credit-card','count'=>sd_money($financeBalance),'title'=>'School account balance','text'=>'Review your statement or make a payment when convenient.','href'=>'account-statements.php','action'=>'View account');
+}
+if($studentCounsellingSoonCount > 0){
+    $studentActionItems[] = array('tone'=>'wellbeing','icon'=>'fa-heartbeat','count'=>(int)$studentCounsellingSoonCount,'title'=>'Counselling session starting soon','text'=>'Open your counselling case to review the session details.','href'=>'guidance-counselling.php','action'=>'View session');
+}
+if($exeatPending > 0){
+    $studentActionItems[] = array('tone'=>'neutral','icon'=>'fa-file-text','count'=>(int)$exeatPending,'title'=>'Pending exeat request'.($exeatPending === 1 ? '' : 's'),'text'=>'Track the request while you wait for a decision.','href'=>'student-exeat-request.php','action'=>'Track request');
+}
+$studentActionItems = array_slice($studentActionItems, 0, 5);
 
 $myMessages = array();
 $messageRes = mysqli_query($con, "SELECT messageid,messages,datetimeentry,recipient_label
@@ -674,6 +752,7 @@ $reportPreview = array_slice($reportOptions, 0, 6);
 <style>.student-notification-bell{position:fixed;top:76px;right:24px;z-index:999970}.student-notification-bell a{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border-radius:999px;background:#0f2f4a;color:#fff;text-decoration:none;font-weight:700;box-shadow:0 8px 20px rgba(15,47,74,.24)}.student-notification-bell .badge{display:inline-flex;min-width:19px;height:19px;align-items:center;justify-content:center;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;padding:0 4px}@media(max-width:680px){.student-notification-bell{top:70px;right:12px}.student-notification-bell a{padding:9px 11px;font-size:13px}}</style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <?php include("colour-modes-head.php"); ?>
+<link rel="stylesheet" type="text/css" href="css/portal-dashboard-2027.css">
 </head>
 <body class="student-dashboard-page">
 <div class="header"><?php include("menu.php"); ?></div>
@@ -686,6 +765,7 @@ $reportPreview = array_slice($reportOptions, 0, 6);
     <div class="student-hero__copy">
         <span class="student-kicker"><?php echo sd_esc($portalTitle); ?></span>
         <h1>Welcome back, <?php echo sd_esc($studentShortName); ?>.</h1>
+        <p class="student-hero__intro">Everything you need for learning, school life, and staying on track — in one calm, simple space.</p>
         <div class="student-hero__utility">
             <div class="student-live-clock">
                 <div class="xschool-live-clock" data-live-clock>
@@ -728,30 +808,115 @@ $reportPreview = array_slice($reportOptions, 0, 6);
     </aside>
 </section>
 
-<section class="student-section">
-    <div class="student-section__heading">
-        <div><span class="student-section__eyebrow">Student Tools</span><h2>Open your student tools</h2></div>
+<section class="portal-daily" aria-labelledby="student-day-title">
+    <div class="portal-section-heading">
+        <div><span class="portal-eyebrow">My school day</span><h2 id="student-day-title">Your day at a glance</h2><p>Start here, then use the tools below whenever you need more.</p></div>
+        <span class="portal-date-pill"><i class="fa fa-calendar-o"></i> <?php echo sd_esc(date('l, d M Y')); ?></span>
     </div>
-    <div class="student-quick-grid">
-        <a class="student-action-card student-action-card--exeat" href="student-permission-request.php"><span class="student-action-card__icon"><i class="fa fa-calendar-plus-o"></i></span><h3>Request Permission</h3><p>Ask your class teacher for absence, medical, or late-arrival permission.</p></a>
-        <a class="student-action-card student-action-card--report" href="individual-terminal-report.php"><span class="student-action-card__icon"><i class="fa fa-book"></i></span><h3>Terminal Report</h3></a>
-        <a class="student-action-card student-action-card--report" href="student-fee-payment.php"><span class="student-action-card__icon"><i class="fa fa-credit-card"></i></span><h3>Pay School Fees</h3></a>
-        <a class="student-action-card student-action-card--finance" href="account-statements.php"><span class="student-action-card__icon"><i class="fa fa-money"></i></span><h3>Account Statement</h3></a>
-        <a class="student-action-card student-action-card--exeat" href="student-exeat-request.php"><span class="student-action-card__icon"><i class="fa fa-file"></i></span><h3>Request Exeat</h3></a>
-        <a class="student-action-card student-action-card--counselling" href="guidance-counselling.php"><span class="student-action-card__icon"><i class="fa fa-heartbeat"></i></span><h3>Guidance &amp; Counselling<?php if($studentCounsellingSoonCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$studentCounsellingSoonCount; ?> Soon</span><?php } ?></h3><p><?php echo $studentCounsellingSoonCount > 0 ? "Your counselling session starts soon. Open the case to review the meeting details." : "Book a private session with your dedicated counsellor and track the case here."; ?></p></a>
-        <a class="student-action-card student-action-card--exam" href="examinationtimetablereport.php"><span class="student-action-card__icon"><i class="fa fa-calendar"></i></span><h3>Exam Timetable</h3></a>
-        <a class="student-action-card student-action-card--timetable" href="lesson-timetable-report.php"><span class="student-action-card__icon"><i class="fa fa-clock-o"></i></span><h3>Lesson Timetable</h3></a>
-        <a class="student-action-card student-action-card--tasks" href="academic-plan-view.php"><span class="student-action-card__icon"><i class="fa fa-map-signs"></i></span><h3>Academic Plan</h3><p>See your semester itinerary, key learning dates, examinations, and breaks.</p></a>
-        <a class="student-action-card student-action-card--online" href="online-class.php"><span class="student-action-card__icon"><i class="fa fa-video-camera"></i></span><h3>Join Class</h3><p>Open live class links shared by your teachers for your class.</p></a>
-        <a class="student-action-card student-action-card--tasks" href="student-tasks.php"><span class="student-action-card__icon"><i class="fa fa-calendar-check-o"></i></span><h3>My Tasks<?php if($studentOpenTaskCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$studentOpenTaskCount; ?> To Do</span><?php } ?></h3><p><?php echo $studentOpenTaskCount > 0 ? 'See your teacher deadlines and submit your work in one place.' : 'Your homework, projects, and teacher-set deadlines will appear here.'; ?></p></a>
-        <a class="student-action-card student-action-card--course" href="student-course-registration.php"><span class="student-action-card__icon"><i class="fa fa-list-alt"></i></span><h3>Course Registration</h3><p>Choose your semester courses from the class list when the school opens registration.</p></a>
-        <a class="student-action-card student-action-card--attendance" href="student-attendance-report.php"><span class="student-action-card__icon"><i class="fa fa-bar-chart"></i></span><h3>My Attendance</h3></a>
-        <a class="student-action-card student-action-card--voting" href="online-voting.php"><?php if($studentVotingSnapshot && !empty($studentVotingSnapshot["contest"])){ ?><span class="student-action-card__icon"><i class="fa fa-trophy"></i></span><h3>Online Voting</h3><p><?php echo sd_esc($studentVotingSnapshot["contest"]["title"]); ?> is <?php echo sd_esc(strtolower(voting_status_label($studentVotingSnapshot["contest"]["resolved_status"]))); ?>.</p><?php }else{ ?><span class="student-action-card__icon"><i class="fa fa-trophy"></i></span><h3>Online Voting</h3><p>Voting details will appear when a contest is available.</p><?php } ?></a>
-        <a class="student-action-card student-action-card--messages" href="messages.php"><span class="student-action-card__icon"><i class="fa fa-comments"></i></span><h3>Message Board<?php if($messageUnreadCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$messageUnreadCount; ?> New</span><?php } ?></h3><p><?php echo $messageUnreadCount > 0 ? number_format((int)$messageUnreadCount)." unread message".((int)$messageUnreadCount === 1 ? "" : "s")." waiting for you." : "Open the message board to read or send messages."; ?></p></a>
+    <div class="portal-daily-grid">
+        <article class="portal-card portal-schedule-card">
+            <div class="portal-card__heading"><div><span class="portal-card__icon"><i class="fa fa-clock-o"></i></span><div><h3>Today’s lessons</h3><p><?php echo sd_esc($currentClassLabel !== '' ? $currentClassLabel : 'My class schedule'); ?></p></div></div><a href="lesson-timetable-report.php">Full timetable <i class="fa fa-arrow-right"></i></a></div>
+            <?php if($studentCurrentLesson || $studentNextLesson){ ?>
+            <div class="portal-next-up">
+                <span><?php echo $studentCurrentLesson ? 'Happening now' : 'Coming up next'; ?></span>
+                <strong><?php echo sd_esc($studentCurrentLesson ? $studentCurrentLesson['subject'] : $studentNextLesson['subject']); ?></strong>
+                <small><?php $studentFeaturedLesson = $studentCurrentLesson ? $studentCurrentLesson : $studentNextLesson; echo sd_esc(lesson_timetable_format_time($studentFeaturedLesson['starttime']).' – '.lesson_timetable_format_time($studentFeaturedLesson['endtime'])); ?><?php echo trim((string)$studentFeaturedLesson['location']) !== '' ? ' · '.sd_esc($studentFeaturedLesson['location']) : ''; ?></small>
+            </div>
+            <?php } ?>
+            <?php if(count($studentTodayLessons) > 0){ ?>
+            <div class="portal-schedule-list">
+                <?php foreach(array_slice($studentTodayLessons, 0, 4) as $studentLesson){ $studentLessonIsCurrent = $studentCurrentLesson && (string)$studentLesson['lessonid'] === (string)$studentCurrentLesson['lessonid']; ?>
+                <a class="portal-schedule-row<?php echo $studentLessonIsCurrent ? ' is-current' : ''; ?>" href="lesson-timetable-report.php">
+                    <span class="portal-schedule-row__time"><?php echo sd_esc(lesson_timetable_format_time($studentLesson['starttime'])); ?></span>
+                    <span class="portal-schedule-row__body"><strong><?php echo sd_esc($studentLesson['subject']); ?></strong><small><?php echo sd_esc(trim((string)$studentLesson['teacher_name']) !== '' ? $studentLesson['teacher_name'] : 'Your teacher'); ?><?php echo trim((string)$studentLesson['location']) !== '' ? ' · '.sd_esc($studentLesson['location']) : ''; ?></small></span>
+                    <?php if($studentLessonIsCurrent){ ?><span class="portal-live-pill">Now</span><?php }else{ ?><i class="fa fa-chevron-right" aria-hidden="true"></i><?php } ?>
+                </a>
+                <?php } ?>
+            </div>
+            <?php }else{ ?>
+            <div class="portal-empty"><span><i class="fa fa-coffee"></i></span><div><strong>No lessons scheduled for <?php echo sd_esc($studentTodayName); ?>.</strong><p>Use the time to catch up on tasks or check your examination timetable.</p></div></div>
+            <?php } ?>
+        </article>
+
+        <article class="portal-card portal-focus-card">
+            <div class="portal-card__heading"><div><span class="portal-card__icon"><i class="fa fa-bolt"></i></span><div><h3>What needs your attention</h3><p>Your most useful next actions</p></div></div><span class="portal-count-pill"><?php echo count($studentActionItems); ?></span></div>
+            <?php if(count($studentActionItems) > 0){ ?>
+            <div class="portal-action-list">
+                <?php foreach($studentActionItems as $studentActionItem){ ?>
+                <a class="portal-action-row portal-action-row--<?php echo sd_esc($studentActionItem['tone']); ?>" href="<?php echo sd_esc($studentActionItem['href']); ?>">
+                    <span class="portal-action-row__icon"><i class="fa <?php echo sd_esc($studentActionItem['icon']); ?>"></i></span>
+                    <span class="portal-action-row__body"><strong><?php echo sd_esc($studentActionItem['title']); ?></strong><small><?php echo sd_esc($studentActionItem['text']); ?></small><span><?php echo sd_esc($studentActionItem['action']); ?> <i class="fa fa-arrow-right"></i></span></span>
+                    <span class="portal-action-row__count"><?php echo sd_esc($studentActionItem['count']); ?></span>
+                </a>
+                <?php } ?>
+            </div>
+            <?php }else{ ?>
+            <div class="portal-empty portal-empty--success"><span><i class="fa fa-check-circle"></i></span><div><strong>You’re all caught up.</strong><p>New deadlines, messages, and reminders will appear here when they need you.</p></div></div>
+            <?php } ?>
+        </article>
+
+        <article class="portal-card portal-task-card">
+            <div class="portal-card__heading"><div><span class="portal-card__icon"><i class="fa fa-list-alt"></i></span><div><h3>Upcoming deadlines</h3><p>Plan your next piece of work</p></div></div><a href="student-tasks.php">Open planner <i class="fa fa-arrow-right"></i></a></div>
+            <?php if(count($studentUpcomingTasks) > 0){ ?>
+            <div class="portal-deadline-list">
+                <?php foreach(array_slice($studentUpcomingTasks, 0, 3) as $studentTask){ $studentTaskOverdue = strtotime((string)$studentTask['dueat']) < time(); ?>
+                <a class="portal-deadline-row" href="student-tasks.php">
+                    <span class="portal-deadline-row__date<?php echo $studentTaskOverdue ? ' is-overdue' : ''; ?>"><strong><?php echo sd_esc(date('d', strtotime((string)$studentTask['dueat']))); ?></strong><small><?php echo sd_esc(date('M', strtotime((string)$studentTask['dueat']))); ?></small></span>
+                    <span><strong><?php echo sd_esc($studentTask['title']); ?></strong><small><?php echo sd_esc($studentTask['subject'].' · '.$studentTask['class_name']); ?></small><em><?php echo $studentTaskOverdue ? 'Overdue · ' : ''; ?><?php echo sd_esc(task_scheduler_due_label($studentTask['dueat'])); ?></em></span>
+                </a>
+                <?php } ?>
+            </div>
+            <?php }else{ ?>
+            <div class="portal-empty portal-empty--compact"><span><i class="fa fa-check"></i></span><div><strong>No open tasks right now.</strong><p>New teacher deadlines will appear here automatically.</p></div></div>
+            <?php } ?>
+            <div class="portal-academic-pulse">
+                <div><span>Current average</span><strong><?php echo (!$studentPerformanceLocked && $studentPerfSubjectCount > 0) ? number_format((float)$studentPerfCurrentAvg, 1).'%' : '—'; ?></strong></div>
+                <div><span>Pass rate</span><strong><?php echo (!$studentPerformanceLocked && $studentPerfSubjectCount > 0) ? number_format((float)$studentPerfCurrentPass, 1).'%' : '—'; ?></strong></div>
+                <a href="#student-performance">Academic progress <i class="fa fa-arrow-down"></i></a>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section class="student-section" id="student-tools">
+    <div class="student-section__heading">
+        <div><span class="student-section__eyebrow">Student Tools</span><h2>Find what you need</h2><p class="student-hero__intro">Search by name or choose a category. Your daily essentials appear first.</p></div>
+    </div>
+    <div class="portal-tools-toolbar">
+        <label class="portal-tool-search" for="student-tool-search"><i class="fa fa-search" aria-hidden="true"></i><span class="portal-sr-only">Search student tools</span><input id="student-tool-search" type="search" placeholder="Search reports, tasks, fees…" autocomplete="off" data-portal-tool-search aria-controls="student-tools-grid"></label>
+        <div class="portal-tool-filters" role="group" aria-label="Filter student tools">
+            <button type="button" data-portal-tool-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-portal-tool-filter="learning" aria-pressed="false">Learning</button>
+            <button type="button" data-portal-tool-filter="finance" aria-pressed="false">Finance</button>
+            <button type="button" data-portal-tool-filter="wellbeing" aria-pressed="false">Wellbeing</button>
+            <button type="button" data-portal-tool-filter="community" aria-pressed="false">Community</button>
+        </div>
+    </div>
+    <div class="portal-tools-empty" data-portal-tools-empty hidden><i class="fa fa-search"></i><strong>No matching tools</strong><p>Try a different search or choose “All”.</p></div>
+    <div class="student-quick-grid" id="student-tools-grid" data-portal-tool-grid="student" data-portal-user="<?php echo sd_esc($studentId); ?>">
+        <a class="student-action-card student-action-card--tasks" href="student-tasks.php"><span class="student-action-card__icon"><i class="fa fa-calendar-check-o"></i></span><h3>My Tasks<?php if($studentOpenTaskCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$studentOpenTaskCount; ?> To Do</span><?php } ?></h3><p>See deadlines, plan your work, and submit completed tasks.</p></a>
+        <a class="student-action-card student-action-card--timetable" href="lesson-timetable-report.php"><span class="student-action-card__icon"><i class="fa fa-clock-o"></i></span><h3>Lesson Timetable</h3><p>Check today’s lessons, current class, and weekly schedule.</p></a>
+        <a class="student-action-card student-action-card--online" href="online-class.php"><span class="student-action-card__icon"><i class="fa fa-video-camera"></i></span><h3>Join Class</h3><p>Open live class links shared by your teachers.</p></a>
+        <a class="student-action-card student-action-card--report" href="individual-terminal-report.php"><span class="student-action-card__icon"><i class="fa fa-book"></i></span><h3>Terminal Report</h3><p>Open your approved academic reports and results.</p></a>
+        <a class="student-action-card student-action-card--exam" href="examinationtimetablereport.php"><span class="student-action-card__icon"><i class="fa fa-calendar"></i></span><h3>Exam Timetable</h3><p>Prepare for upcoming papers and examination times.</p></a>
+        <a class="student-action-card student-action-card--attendance" href="student-attendance-report.php"><span class="student-action-card__icon"><i class="fa fa-bar-chart"></i></span><h3>My Attendance</h3><p>Review your attendance history and summaries.</p></a>
+        <a class="student-action-card student-action-card--messages" href="messages.php"><span class="student-action-card__icon"><i class="fa fa-comments"></i></span><h3>Message Board<?php if($messageUnreadCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$messageUnreadCount; ?> New</span><?php } ?></h3><p>Read school updates and contact your teachers or admin.</p></a>
+        <a class="student-action-card student-action-card--tasks" href="academic-plan-view.php"><span class="student-action-card__icon"><i class="fa fa-map-signs"></i></span><h3>Academic Plan</h3><p>See key learning dates, assessments, and school breaks.</p></a>
+        <a class="student-action-card student-action-card--report" href="student-fee-payment.php"><span class="student-action-card__icon"><i class="fa fa-credit-card"></i></span><h3>Pay School Fees</h3><p>Make a school payment through the available payment channel.</p></a>
+        <a class="student-action-card student-action-card--finance" href="account-statements.php"><span class="student-action-card__icon"><i class="fa fa-money"></i></span><h3>Account Statement</h3><p>Review bills, payments, and your current balance.</p></a>
+        <a class="student-action-card student-action-card--course" href="student-course-registration.php"><span class="student-action-card__icon"><i class="fa fa-list-alt"></i></span><h3>Course Registration</h3><p>Choose semester courses when registration is open.</p></a>
+        <a class="student-action-card student-action-card--exeat" href="student-permission-request.php"><span class="student-action-card__icon"><i class="fa fa-calendar-plus-o"></i></span><h3>Request Permission</h3><p>Ask your class teacher for absence or late-arrival permission.</p></a>
+        <a class="student-action-card student-action-card--exeat" href="student-exeat-request.php"><span class="student-action-card__icon"><i class="fa fa-file"></i></span><h3>Request Exeat</h3><p>Request and track permission to leave campus.</p></a>
+        <a class="student-action-card student-action-card--counselling" href="guidance-counselling.php"><span class="student-action-card__icon"><i class="fa fa-heartbeat"></i></span><h3>Guidance &amp; Counselling<?php if($studentCounsellingSoonCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$studentCounsellingSoonCount; ?> Soon</span><?php } ?></h3><p>Book a private session and follow your counselling case.</p></a>
         <?php if($studentPrivateChatEnabled){ ?>
-        <a class="student-action-card student-action-card--private-chat" href="student-chat.php"><span class="student-action-card__icon"><i class="fa fa-user-plus"></i></span><h3>Student Chat<?php if($studentPrivateChatPendingCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$studentPrivateChatPendingCount; ?> Request<?php echo (int)$studentPrivateChatPendingCount === 1 ? "" : "s"; ?></span><?php } ?></h3><p><?php echo $studentPrivateChatPendingCount > 0 ? "You have private chat request".((int)$studentPrivateChatPendingCount === 1 ? "" : "s")." waiting for your approval." : "Find fellow students and chat privately after approval."; ?></p></a>
+        <a class="student-action-card student-action-card--private-chat" href="student-chat.php"><span class="student-action-card__icon"><i class="fa fa-user-plus"></i></span><h3>Student Chat<?php if($studentPrivateChatPendingCount > 0){ ?><span class="student-action-card__badge"><?php echo (int)$studentPrivateChatPendingCount; ?> Request<?php echo (int)$studentPrivateChatPendingCount === 1 ? "" : "s"; ?></span><?php } ?></h3><p>Chat privately with approved fellow students.</p></a>
         <?php } ?>
-        <a class="student-action-card student-action-card--voting" href="clubs.php"><span class="student-action-card__icon"><i class="fa fa-users"></i></span><h3>Clubs &amp; Societies</h3><p>Join your crew, follow your interests, and chat only with approved club members.</p></a>
+        <a class="student-action-card student-action-card--voting" href="clubs.php"><span class="student-action-card__icon"><i class="fa fa-users"></i></span><h3>Clubs &amp; Societies</h3><p>Join your interests and connect with approved club members.</p></a>
+        <a class="student-action-card student-action-card--voting" href="online-voting.php"><span class="student-action-card__icon"><i class="fa fa-trophy"></i></span><h3>Online Voting</h3><p><?php echo $studentVotingSnapshot && !empty($studentVotingSnapshot["contest"]) ? sd_esc($studentVotingSnapshot["contest"]["title"]).' is '.sd_esc(strtolower(voting_status_label($studentVotingSnapshot["contest"]["resolved_status"]))).'.' : 'View active contests and voting results when available.'; ?></p></a>
+    </div>
+    <div class="portal-tools-footer" hidden>
+        <button class="portal-tools-toggle" type="button" data-portal-tools-toggle aria-controls="student-tools-grid" aria-expanded="false"><span data-portal-tools-label>Show all tools</span><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+        <p class="portal-tools-status" data-portal-tools-status aria-live="polite"></p>
     </div>
 </section>
 
@@ -866,7 +1031,7 @@ $reportPreview = array_slice($reportOptions, 0, 6);
         <?php } ?>
     </section>
 
-    <section class="student-panel student-panel--wide">
+    <section class="student-panel student-panel--wide" id="student-performance">
         <div class="student-panel__header">
             <div><span class="student-panel__eyebrow">Subject Performance</span><h2>See your subject performance</h2></div>
             <a class="student-panel__link" href="individual-terminal-report.php">View Report</a>
@@ -1369,6 +1534,7 @@ $reportPreview = array_slice($reportOptions, 0, 6);
     syncPreview();
 })();
 </script>
+<script src="scripts/portal-dashboard-2027.js"></script>
 <?php include("colour-modes.php"); ?>
 </body>
 </html>

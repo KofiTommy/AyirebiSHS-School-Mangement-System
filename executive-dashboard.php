@@ -9,6 +9,8 @@ if (($_SESSION['ACCESSLEVEL'] ?? '') !== 'administrator') {
 /* Remember this dashboard as the admin's Home target for other pages */
 $_SESSION['ADMIN_HOME_DASHBOARD'] = 'executive-dashboard.php';
 include("company.php");
+include_once("semester-registry-utils.php");
+include_once("report-approval-utils.php");
 
 /* ============================================================
    Executive dashboard — international-standard overview page.
@@ -166,6 +168,82 @@ if($attResult){
 }
 $attPercent = $attMarked > 0 ? round((($attPresent + $attLate) / $attMarked) * 100) : null;
 $feesPercent = $feesBilled > 0 ? round(($feesCollected / $feesBilled) * 100) : null;
+
+/* ---------- Needs Attention: live operational follow-up counts ---------- */
+$attentionAttendance = (int)exd_scalar($con, "SELECT COUNT(*)
+    FROM tblclassteacher ct
+    INNER JOIN tblclassentry ce ON CONVERT(ce.class_entryid USING utf8mb4) COLLATE utf8mb4_unicode_ci=ct.classid
+    INNER JOIN tblbatch bh ON CONVERT(bh.batchid USING utf8mb4) COLLATE utf8mb4_unicode_ci=ct.batchid
+    WHERE ct.status='active' AND bh.status='active'
+      AND EXISTS (
+          SELECT 1 FROM tbltermregistry roster
+          INNER JOIN tblsystemuser roster_user ON roster_user.userid=roster.userid
+          WHERE CONVERT(roster.class_entryid USING utf8mb4) COLLATE utf8mb4_unicode_ci=ct.classid
+            AND CONVERT(roster.batchid USING utf8mb4) COLLATE utf8mb4_unicode_ci=ct.batchid
+            AND roster.termname=ct.termname
+            AND roster.status='active'
+            AND roster_user.systemtype='Student'
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM tblstudentattendancesession attendance_session
+          WHERE attendance_session.classid=ct.classid COLLATE utf8mb4_general_ci
+            AND attendance_session.batchid=ct.batchid COLLATE utf8mb4_general_ci
+            AND attendance_session.termname=ct.termname
+            AND attendance_session.attendancedate=CURDATE()
+      )");
+
+$attentionOfficeAdmissions = 0;
+$attentionHeadAdmissions = 0;
+$attentionAdmissionResult = @mysqli_query($con, "SELECT
+    COALESCE(SUM(CASE WHEN status IN ('submitted','needs_attention') THEN 1 ELSE 0 END),0) AS office_pending,
+    COALESCE(SUM(CASE WHEN status='reviewed' AND (
+        headapprovalstatus IS NULL OR headapprovalstatus<>'approved'
+        OR headapproveddatetime IS NULL OR headapproveddatetime='0000-00-00 00:00:00'
+    ) THEN 1 ELSE 0 END),0) AS head_pending
+    FROM tblonlineadmissionapplication");
+if($attentionAdmissionResult && $attentionAdmissionRow = mysqli_fetch_array($attentionAdmissionResult, MYSQLI_ASSOC)){
+    $attentionOfficeAdmissions = (int)$attentionAdmissionRow['office_pending'];
+    $attentionHeadAdmissions = (int)$attentionAdmissionRow['head_pending'];
+}
+$attentionAdmissions = $attentionOfficeAdmissions + $attentionHeadAdmissions;
+
+$attentionFeeStudents = (int)exd_scalar($con, "SELECT COUNT(*) FROM (
+    SELECT b.userid
+    FROM tblbilling b
+    INNER JOIN tblsystemuser su ON su.userid=b.userid AND su.systemtype='Student' AND su.status='active'
+    LEFT JOIN (
+        SELECT billed.userid, SUM(p.payment) AS paid_total
+        FROM tblpayment p
+        INNER JOIN tblbilling billed ON billed.billid=p.billid
+        WHERE p.status='active'
+        GROUP BY billed.userid
+    ) payments ON payments.userid=b.userid
+    WHERE b.status='active'
+    GROUP BY b.userid, payments.paid_total
+    HAVING (SUM(b.cost)-COALESCE(payments.paid_total,0)) > 0.009
+) outstanding_students");
+
+semester_registry_ensure_academic_year_column($con);
+report_approval_ensure_table($con);
+$attentionYearSql = semester_registry_resolved_year_sql('tr');
+$attentionReleaseWhere = "(CAST($attentionYearSql AS UNSIGNED) > 2026 OR (CAST($attentionYearSql AS UNSIGNED) = 2026 AND tr.termname >= 2))";
+$attentionReportScopes = (int)exd_scalar($con, "SELECT COUNT(*)
+    FROM (
+        SELECT tr.batchid, $attentionYearSql AS academic_year, tr.termname, tr.class_entryid AS classid
+        FROM tbltermregistry tr
+        WHERE $attentionReleaseWhere
+        GROUP BY tr.batchid, academic_year, tr.termname, tr.class_entryid
+    ) scopes
+    LEFT JOIN tblclassreportapproval approval
+      ON approval.batchid=CONVERT(scopes.batchid USING utf8mb4) COLLATE utf8mb4_unicode_ci
+     AND approval.academicyear=CONVERT(scopes.academic_year USING utf8mb4) COLLATE utf8mb4_unicode_ci
+     AND approval.termname=scopes.termname
+     AND approval.classid=CONVERT(scopes.classid USING utf8mb4) COLLATE utf8mb4_unicode_ci
+    WHERE COALESCE(approval.status,'')<>'approved'
+       OR COALESCE(approval.headapprovalstatus,'')<>'approved'
+       OR approval.headapproveddatetime IS NULL
+       OR approval.headapproveddatetime='0000-00-00 00:00:00'");
+$attentionTotal = $attentionAttendance + $attentionAdmissions + $attentionFeeStudents + $attentionReportScopes;
 
 /* ---------- Enrolment trend: last 12 months ---------- */
 $trendLabels = array(); $trendValues = array();
@@ -1275,6 +1353,106 @@ html[data-admin-theme="dark"] .exdash-breakdown-card--blue{--bd-accent:#93c5fd}
 html[data-admin-theme="dark"] .exdash-breakdown-card--sky{--bd-accent:#7dd3fc}
 html[data-admin-theme="dark"] .exdash-breakdown-card--pink{--bd-accent:#f9a8d4}
 html[data-admin-theme="dark"] .exdash-breakdown-card--rose{--bd-accent:#fda4af}
+
+/* Refined executive sidebar: deep slate-navy with restrained sea-glass accents. */
+.exdash-sidebar{--school-navy:#1b3247}
+.exdash-sidebar .exdash-brand-text small,
+.exdash-sidebar .exdash-nav-label,
+.exdash-sidebar .exdash-nav-hint{color:#91a9bb}
+.exdash-sidebar .exdash-nav a,
+.exdash-sidebar .exdash-nav-details>summary,
+.exdash-sidebar .exdash-sidebar-foot a{color:#c6d4df}
+.exdash-sidebar .exdash-nav a i,
+.exdash-sidebar .exdash-nav-details>summary i,
+.exdash-sidebar .exdash-nav-sub a i{color:#8fa9bb}
+.exdash-sidebar .exdash-nav a:hover,
+.exdash-sidebar .exdash-nav-details>summary:hover,
+.exdash-sidebar .exdash-sidebar-foot a:hover{background:rgba(255,255,255,.07);color:#ffffff}
+.exdash-sidebar .exdash-nav a:hover i,
+.exdash-sidebar .exdash-nav-details>summary:hover i{color:#b8d9d9}
+.exdash-sidebar .exdash-nav a.is-active{
+    background:#e7f0f2;
+    color:#17324a;
+    box-shadow:0 6px 16px rgba(2,10,25,.18);
+}
+.exdash-sidebar .exdash-nav a.is-active i{color:#0f766e}
+.exdash-sidebar .exdash-nav .exdash-nav-btn{
+    background:#2f6470;
+    color:#f2f8f7;
+    box-shadow:0 6px 16px rgba(2,10,25,.2);
+}
+.exdash-sidebar .exdash-nav .exdash-nav-btn:hover{background:#397583;filter:none}
+.exdash-sidebar .exdash-nav-sub a{color:#b6c9d7}
+.exdash-sidebar .exdash-sidebar-foot{border-top-color:rgba(255,255,255,.1)}
+
+/* Needs Attention: compact operational queues with restrained colour tints. */
+.exdash-attention-total{
+    align-self:flex-start;flex:none;padding:5px 11px;border-radius:999px;
+    background:#fff1f2;border:1px solid #fecdd3;color:#be123c;
+    font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;
+}
+.exdash-attention-total.is-clear{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.exdash-attention-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.exdash-attention-card{
+    --attention-bg:#f8fbff;--attention-soft:#e8f1fd;--attention-accent:#2563eb;
+    --attention-ink:#1e3a5f;--attention-line:#d9e7f7;
+    position:relative;display:block;min-width:0;padding:15px 16px;border-radius:14px;
+    background:var(--attention-bg);border:1px solid var(--attention-line);color:var(--ex-ink);
+    text-decoration:none;box-shadow:0 3px 10px rgba(15,36,64,.035);
+    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.exdash-attention-card--teal{
+    --attention-bg:#f4fbf8;--attention-soft:#e2f3ec;--attention-accent:#0f766e;
+    --attention-ink:#134e4a;--attention-line:#d5e9e1;
+}
+.exdash-attention-card--gold{
+    --attention-bg:#fdfaf4;--attention-soft:#f7efdf;--attention-accent:#b45309;
+    --attention-ink:#713f12;--attention-line:#eee2ce;
+}
+.exdash-attention-card--violet{
+    --attention-bg:#faf8fc;--attention-soft:#efeaf5;--attention-accent:#7c3aed;
+    --attention-ink:#4c1d95;--attention-line:#e7dfed;
+}
+.exdash-attention-card:hover{
+    transform:translateY(-2px);border-color:var(--attention-accent);
+    box-shadow:0 9px 20px rgba(15,36,64,.09);text-decoration:none;
+}
+.exdash-attention-card:focus-visible{
+    outline:3px solid var(--attention-accent);outline-offset:3px;
+    border-color:var(--attention-accent);text-decoration:none;
+}
+.exdash-attention-card__top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.exdash-attention-card__icon{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;
+    background:var(--attention-soft);color:var(--attention-accent);font-size:.92rem;
+}
+.exdash-attention-card__state{
+    padding:3px 8px;border-radius:999px;background:var(--attention-soft);color:var(--attention-accent);
+    font-size:.55rem;font-weight:800;text-transform:uppercase;letter-spacing:.045em;white-space:nowrap;
+}
+.exdash-attention-card__value{display:flex;align-items:baseline;gap:7px;margin-top:12px;color:var(--attention-ink)}
+.exdash-attention-card__value strong{font-size:1.65rem;line-height:1;font-weight:800;letter-spacing:-.02em}
+.exdash-attention-card__value span{font-size:.68rem;font-weight:700;color:var(--attention-accent)}
+.exdash-attention-card h3{margin:8px 0 0;font-size:.79rem;line-height:1.35;font-weight:800;color:var(--attention-ink)}
+.exdash-attention-card p{min-height:32px;margin:5px 0 10px;color:var(--ex-muted);font-size:.68rem;line-height:1.45}
+.exdash-attention-card__link{display:inline-flex;align-items:center;gap:6px;color:var(--attention-accent);font-size:.68rem;font-weight:800}
+.exdash-attention-card__link i{font-size:.62rem;transition:transform .15s ease}
+.exdash-attention-card:hover .exdash-attention-card__link i{transform:translateX(3px)}
+html[data-admin-theme="dark"] .exdash-attention-total{background:#3f2531;border-color:#6b3648;color:#fda4af}
+html[data-admin-theme="dark"] .exdash-attention-total.is-clear{background:#193b38;border-color:#285b52;color:#6ee7b7}
+html[data-admin-theme="dark"] .exdash-attention-card{
+    --attention-bg:var(--ex-card);--attention-soft:#22334d;--attention-ink:#e8eef8;--attention-line:#334b69;
+}
+html[data-admin-theme="dark"] .exdash-attention-card--blue{--attention-accent:#93c5fd}
+html[data-admin-theme="dark"] .exdash-attention-card--teal{--attention-accent:#5eead4}
+html[data-admin-theme="dark"] .exdash-attention-card--gold{--attention-accent:#fcd34d}
+html[data-admin-theme="dark"] .exdash-attention-card--violet{--attention-accent:#c4b5fd}
+@media (max-width:1100px){.exdash-attention-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+    .exdash-attention-grid{grid-template-columns:1fr}
+    .exdash-attention-card p{min-height:0}
+    .exdash-attention-total{font-size:.58rem}
+}
 </style>
 </head>
 <body class="exdash-page">
@@ -1626,6 +1804,64 @@ html[data-admin-theme="dark"] .exdash-breakdown-card--rose{--bd-accent:#fda4af}
                         <em class="exdash-kpi-trend"><i class="fa fa-arrow-up"></i> Active this term</em>
                     </div>
                 </article>
+            </section>
+
+            <!-- Needs Attention: always visible, including when every queue is clear -->
+            <section class="exdash-panel exdash-attention" aria-labelledby="exdashAttentionTitle">
+                <div class="exdash-panel-head">
+                    <div>
+                        <h2 id="exdashAttentionTitle"><span class="exdash-head-icon exdash-head-icon--red"><i class="fa fa-exclamation-circle"></i></span> Needs Attention</h2>
+                        <small>Live follow-up across attendance, admissions, finance and report approvals</small>
+                    </div>
+                    <span class="exdash-attention-total<?php echo $attentionTotal === 0 ? ' is-clear' : ''; ?>">
+                        <?php echo $attentionTotal > 0 ? number_format($attentionTotal).' open' : 'All clear'; ?>
+                    </span>
+                </div>
+                <div class="exdash-attention-grid">
+                    <a class="exdash-attention-card exdash-attention-card--blue<?php echo $attentionAttendance === 0 ? ' is-clear' : ''; ?>" href="student-attendance.php?attendance_date=<?php echo date('Y-m-d'); ?>" aria-label="Review <?php echo $attentionAttendance; ?> class(es) without attendance registered today">
+                        <div class="exdash-attention-card__top">
+                            <span class="exdash-attention-card__icon"><i class="fa fa-check-square-o"></i></span>
+                            <span class="exdash-attention-card__state"><?php echo $attentionAttendance > 0 ? 'Action needed' : 'All clear'; ?></span>
+                        </div>
+                        <div class="exdash-attention-card__value"><strong><?php echo number_format($attentionAttendance); ?></strong><span><?php echo $attentionAttendance === 1 ? 'class' : 'classes'; ?></span></div>
+                        <h3>Attendance not registered</h3>
+                        <p><?php echo $attentionAttendance > 0 ? 'Active classes without a register for today.' : 'Every assigned class has a register today.'; ?></p>
+                        <span class="exdash-attention-card__link">Review attendance <i class="fa fa-arrow-right"></i></span>
+                    </a>
+
+                    <a class="exdash-attention-card exdash-attention-card--teal<?php echo $attentionAdmissions === 0 ? ' is-clear' : ''; ?>" href="online-admission-admin.php#applications" aria-label="Review <?php echo $attentionAdmissions; ?> pending online admission(s)">
+                        <div class="exdash-attention-card__top">
+                            <span class="exdash-attention-card__icon"><i class="fa fa-files-o"></i></span>
+                            <span class="exdash-attention-card__state"><?php echo $attentionAdmissions > 0 ? 'Action needed' : 'All clear'; ?></span>
+                        </div>
+                        <div class="exdash-attention-card__value"><strong><?php echo number_format($attentionAdmissions); ?></strong><span><?php echo $attentionAdmissions === 1 ? 'application' : 'applications'; ?></span></div>
+                        <h3>Online admissions pending</h3>
+                        <p><?php echo $attentionAdmissions > 0 ? number_format($attentionOfficeAdmissions).' office review · '.number_format($attentionHeadAdmissions).' head approval' : 'No applications are waiting for review or approval.'; ?></p>
+                        <span class="exdash-attention-card__link">Open admissions <i class="fa fa-arrow-right"></i></span>
+                    </a>
+
+                    <a class="exdash-attention-card exdash-attention-card--gold<?php echo $attentionFeeStudents === 0 ? ' is-clear' : ''; ?>" href="payment-analysis.php" aria-label="Review <?php echo $attentionFeeStudents; ?> student(s) with outstanding fees">
+                        <div class="exdash-attention-card__top">
+                            <span class="exdash-attention-card__icon"><i class="fa fa-credit-card"></i></span>
+                            <span class="exdash-attention-card__state"><?php echo $attentionFeeStudents > 0 ? 'Action needed' : 'All clear'; ?></span>
+                        </div>
+                        <div class="exdash-attention-card__value"><strong><?php echo number_format($attentionFeeStudents); ?></strong><span><?php echo $attentionFeeStudents === 1 ? 'student' : 'students'; ?></span></div>
+                        <h3>Outstanding fee balances</h3>
+                        <p><?php echo $attentionFeeStudents > 0 ? 'Active students with a positive balance remaining.' : 'No active student has an outstanding balance.'; ?></p>
+                        <span class="exdash-attention-card__link">Open payment report <i class="fa fa-arrow-right"></i></span>
+                    </a>
+
+                    <a class="exdash-attention-card exdash-attention-card--violet<?php echo $attentionReportScopes === 0 ? ' is-clear' : ''; ?>" href="report-approval-board.php?status=pending" aria-label="Review <?php echo $attentionReportScopes; ?> report scope(s) awaiting approval">
+                        <div class="exdash-attention-card__top">
+                            <span class="exdash-attention-card__icon"><i class="fa fa-check-circle"></i></span>
+                            <span class="exdash-attention-card__state"><?php echo $attentionReportScopes > 0 ? 'Action needed' : 'All clear'; ?></span>
+                        </div>
+                        <div class="exdash-attention-card__value"><strong><?php echo number_format($attentionReportScopes); ?></strong><span><?php echo $attentionReportScopes === 1 ? 'scope' : 'scopes'; ?></span></div>
+                        <h3>Report approvals pending</h3>
+                        <p><?php echo $attentionReportScopes > 0 ? 'Class report scopes waiting for release approval.' : 'All applicable report scopes are released.'; ?></p>
+                        <span class="exdash-attention-card__link">Open approval board <i class="fa fa-arrow-right"></i></span>
+                    </a>
+                </div>
             </section>
 
             <!-- Section tabs -->

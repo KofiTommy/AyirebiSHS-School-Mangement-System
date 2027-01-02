@@ -27,11 +27,65 @@
         --school-glass: rgb(14 33 53 / 88%);
         --school-hover: rgb(156 200 242 / 14%);
     }
+    html[data-admin-theme="classic"] {
+        --school-navy: #34495e;
+        --school-teal: #5c7891;
+        --school-gold: #d6b25e;
+        --school-page: #f5f8fc;
+        --school-text: #17293d;
+        --school-muted: #5b6b80;
+        --school-line: #d6e0ea;
+        --school-soft: #eaf0f5;
+        --school-link: #46647d;
+        --school-banner: linear-gradient(125deg, #34495e, #5c7891);
+    }
+    html[data-admin-theme="ocean"] {
+        --school-navy: #0a3a5f;
+        --school-teal: #0369a1;
+        --school-gold: #38bdf8;
+        --school-page: #e9f2fa;
+        --school-text: #0f2f4c;
+        --school-muted: #47667e;
+        --school-line: #a8d4f0;
+        --school-soft: #e3f2fb;
+        --school-link: #0369a1;
+        --school-glass: rgb(240 248 255 / 86%);
+        --school-hover: rgb(3 105 161 / 11%);
+        --school-banner: linear-gradient(125deg, #0a3a5f, #14598c);
+    }
+    html[data-admin-theme="emerald"] {
+        --school-navy: #064e3b;
+        --school-teal: #047857;
+        --school-gold: #34d399;
+        --school-page: #e7f4ec;
+        --school-text: #14352a;
+        --school-muted: #456b5d;
+        --school-line: #a7e6cd;
+        --school-soft: #e2f6ec;
+        --school-link: #047857;
+        --school-glass: rgb(240 253 246 / 86%);
+        --school-hover: rgb(4 120 87 / 11%);
+        --school-banner: linear-gradient(125deg, #064e3b, #0d7050);
+    }
+    html[data-admin-theme="royal"] {
+        --school-navy: #2d2767;
+        --school-teal: #6d28d9;
+        --school-gold: #a78bfa;
+        --school-page: #ece9f8;
+        --school-text: #28234d;
+        --school-muted: #625b82;
+        --school-line: #cfc3f2;
+        --school-soft: #efeafb;
+        --school-link: #6d28d9;
+        --school-glass: rgb(250 248 255 / 86%);
+        --school-hover: rgb(109 40 217 / 10%);
+        --school-banner: linear-gradient(125deg, #2d2767, #4c3f9e);
+    }
 
     /* Layered important declarations take precedence over legacy page-specific
        colours, including inline stylesheets, without changing component sizes. */
     @layer school {
-        body:not(.landing-page) {
+        body:not(.landing-page, .branch-page) {
             background: var(--school-page) !important;
             color: var(--school-text);
             accent-color: var(--school-teal);
@@ -93,20 +147,21 @@
                 --school-banner: var(--school-navy);
             }
         }
-        body:not(.landing-page, [data-public-site]) :is(.hero,[class$="-hero"],[class*="-hero "]),
+        body:not(.landing-page, [data-public-site], .student-dashboard-page, .teacher-dashboard-page, .branch-page) :is(.hero,[class$="-hero"],[class*="-hero "]),
         .school-report .stats, :is(.ald-member,.ald-admin) main > header {
             background: var(--school-banner) !important;
             border-color: transparent !important;
             color: white !important;
             box-shadow: var(--school-shadow) !important;
         }
-        body:not(.landing-page, [data-public-site]) :is(.hero,[class$="-hero"],[class*="-hero "]) h1,
+        body:not(.landing-page, [data-public-site], .student-dashboard-page, .teacher-dashboard-page, .branch-page) :is(.hero,[class$="-hero"],[class*="-hero "]) h1,
         .rs-hero-card h2, .rs-metrics strong { color: white !important; }
-        :is(.hero,[class$="-hero"],[class*="-hero "]) > p,
-        :is(.hero,[class$="-hero"],[class*="-hero "]) > div:first-child > p,
-        [class*="-hero__copy"] p, .rs-hero p, .rs-metrics span, .rs-hero-card small,
+        body:not(.student-dashboard-page, .teacher-dashboard-page, .branch-page) :is(.hero,[class$="-hero"],[class*="-hero "]) > p,
+        body:not(.student-dashboard-page, .teacher-dashboard-page, .branch-page) :is(.hero,[class$="-hero"],[class*="-hero "]) > div:first-child > p,
+        body:not(.student-dashboard-page, .teacher-dashboard-page, .branch-page) [class*="-hero__copy"] p,
+        .rs-hero p, .rs-metrics span, .rs-hero-card small,
         .waec-hero p, .um-hero p, .user-profile-hero p { color: #dbe8f3 !important; }
-        :is(.hero,[class$="-hero"],[class*="-hero "]) :is([class$="-eyebrow"],[class$="-kicker"],.eyebrow),
+        body:not(.student-dashboard-page, .teacher-dashboard-page, .branch-page) :is(.hero,[class$="-hero"],[class*="-hero "]) :is([class$="-eyebrow"],[class$="-kicker"],.eyebrow),
         .continuing-kicker { color: var(--school-gold) !important; }
         .rs-hero::before,.continuing-hero::before,.continuing-hero::after {
             background: rgb(255 255 255 / 5%) !important;
